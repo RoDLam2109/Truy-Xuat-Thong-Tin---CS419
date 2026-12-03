@@ -14,15 +14,20 @@ __pycache__/
 !/data/zalo_legal/
 /data/zalo_legal/*
 !/data/zalo_legal/train_manifest.json
+!/data/zalo_legal/NoiseV2/
+/old/data/*
+!/old/data/README.md
 
 # Kết quả xử lý, model và báo cáo tự sinh
 /outputs/
+/old/outputs/
 /build/
 /dist/
 *.egg-info/
 *.log
 
 # Cấu hình riêng trên máy
+.claude/
 .env
 .env.*
 !.env.example
