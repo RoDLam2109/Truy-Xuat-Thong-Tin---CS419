@@ -4,34 +4,51 @@ Nguồn: [GreenNode/zalo-ai-legal-text-retrieval-vn](https://huggingface.co/data
 
 | Đường dẫn trong `zalo_legal/` | Nội dung | Có trên Git |
 |---|---|---|
-| `NoiseV2/` | **Bộ nhiễu hiện tại**, sinh từ 788 query test | Có |
-| `train_manifest.json` | Nguồn và SHA-256 của dữ liệu | Có |
+| `NoiseV2/` | **Bộ nhiễu hiện tại**: `test/` (788 query), `val/` (2.408 query) | Không |
+| `raw/` | Bản gốc tải từ GreenNode | Không |
 | `corpus.jsonl` | 61.425 tài liệu | Không |
-| `queries_train.jsonl`, `qrels_train.tsv` | 2.408 query, 2.480 nhãn train | Không |
-| `queries_clean.jsonl`, `qrels_test.tsv` | 788 query, 793 nhãn test | Không |
+| `queries_clean.jsonl`, `qrels_test.tsv` | Test: 788 query, 793 nhãn | Không |
+| `queries_val.jsonl`, `qrels_val.tsv` | Validation: 2.408 query, 2.480 nhãn | Không |
 | `noise/` | 7 bộ nhiễu cũ, chỉ dùng cho code trong `old/` | Không |
 
-Các file không có trên Git: lấy từ [Google Drive của nhóm](https://drive.google.com/drive/folders/1fdZjJ1i7o44f3jNwbZL2okPxKcNfkv7H) rồi đặt vào `data/zalo_legal/`.
+Các file không có trên Git được tạo bằng:
+
+```bash
+uv run python src/00_prepare_data.py
+```
+
+Script tải bản gốc vào `raw/` (nếu chưa có), kiểm tra SHA-256, rồi:
+
+- đổi `_id` thành `id` trong corpus;
+- bỏ 102 dòng query lặp (3.298 dòng còn 3.196 câu);
+- tách query theo `qrels/test` (test) và `qrels/train` (validation);
+- bỏ khỏi validation 24 câu có cả ở test (đáp án hai bên khác nhau) và câu trùng nội dung với test;
+- ghi qrels ra TSV.
+
+GreenNode không có tập train riêng cho đồ án này: không mô hình nào học từ query, nên phần `qrels/train` được dùng làm validation để chọn hyperparameter. `queries_train.jsonl`, `qrels_train.tsv`, `train_manifest.json` là tên cũ, chỉ code trong `old/` dùng.
 
 ## NoiseV2
 
-Mỗi file có 788 dòng, cùng ID và thứ tự với `queries_clean.jsonl`, dùng chung `qrels_test.tsv`.
+`test/` có 8 file, mỗi file 788 dòng, cùng ID và thứ tự với `queries_clean.jsonl`, dùng chung `qrels_test.tsv`. `val/` có 8 file cùng tên, sinh từ `queries_val.jsonl`, dùng chung `qrels_val.tsv`. Bảng dưới là số liệu của `test/`.
 
 | File | Loại lỗi | Câu bị đổi | Số từ bị sai |
 |---|---|---:|---:|
-| `v2_no_diacritics.jsonl` | Bỏ dấu cả câu | 788 | 83,9% |
+| `v2_no_diacritics.jsonl` | Bỏ dấu cả từ | 788 | 20,0% |
 | `v2_telex.jsonl` | Lỗi bộ gõ Telex/VNI | 788 | 20,0% |
 | `v2_typo.jsonl` | Nhầm, thiếu, đảo, lặp phím, dính từ | 788 | 20,0% |
-| `v2_phonetic.jsonl` | Sai chính tả theo phát âm | 788 | 19,4% |
+| `v2_phonetic.jsonl` | Sai chính tả theo phát âm | 788 | 19,8% |
 | `v2_abbrev.jsonl` | Viết tắt | 771 | 20,4% |
-| `v2_mixed_low.jsonl` | Hỗn hợp nhẹ | 788 | 10,8% |
-| `v2_mixed_medium.jsonl` | Hỗn hợp vừa | 788 | 20,6% |
+| `v2_mixed_low.jsonl` | Hỗn hợp nhẹ | 788 | 10,7% |
+| `v2_mixed_medium.jsonl` | Hỗn hợp vừa | 788 | 20,7% |
 | `v2_mixed_high.jsonl` | Hỗn hợp nặng | 788 | 40,4% |
 
-Các bộ hỗn hợp trộn lỗi bộ gõ, lỗi phím, phát âm và viết tắt; không có bỏ dấu cả câu.
+Các bộ hỗn hợp trộn lỗi bộ gõ, lỗi phím, phát âm và viết tắt; không có bỏ dấu.
+
+`v2_no_diacritics` bỏ dấu 20% số từ, cùng liều lượng với các bộ đơn khác để so sánh được. Bản cũ bỏ dấu cả câu (83,9% số từ) vẫn còn trong lịch sử git.
+
+Tạo lại cả `NoiseV2/` bằng `uv run python src/00_make_noise.py`, chạy sau `src/00_prepare_data.py`.
 
 Mỗi dòng có dạng `{"id", "text", "errors"}`, trong đó `errors` là danh sách `[vị trí từ, gốc, lỗi, loại]`. Dấu `_` ở cuối phần lỗi nghĩa là từ bị dính vào từ sau.
 
 `xem_mau.csv` đặt câu sạch cạnh 8 bản nhiễu để đọc kiểm tra.
 
-Chưa có NoiseV2 cho tập validation.
