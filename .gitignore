@@ -32,3 +32,6 @@ __pycache__/
 !.env.example
 .DS_Store
 Thumbs.db
+
+# Kết quả các bước trong src/
+/out/
