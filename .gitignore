@@ -14,7 +14,6 @@ __pycache__/
 !/data/zalo_legal/
 /data/zalo_legal/*
 !/data/zalo_legal/train_manifest.json
-!/data/zalo_legal/NoiseV2/
 /old/data/*
 !/old/data/README.md
 

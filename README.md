@@ -7,6 +7,7 @@ Repo đang được sắp xếp lại:
 | Đường dẫn | Nội dung |
 |---|---|
 | [data/](data/README.md) | Dữ liệu Zalo Legal và bộ nhiễu hiện tại **NoiseV2** |
+| `src/` | Code hiện tại: `00_prepare_data.py` tạo dữ liệu, `00_make_noise.py` sinh NoiseV2 |
 | [old/](old/README.md) | Toàn bộ code, cấu hình, tài liệu và kết quả trước đây, giữ nguyên nội dung |
 
 Các điểm số trong `old/` được đo trên bộ nhiễu cũ, không phải NoiseV2.
