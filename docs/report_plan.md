@@ -30,7 +30,12 @@ Số liệu dưới đây là của lần chạy hiện tại; nếu chạy lạ
 - Lọc DF: term có DF = 1 thường là lỗi gõ hoặc mã hiếm, không bao giờ khớp query; term có trong hơn 95% tài liệu không phân biệt được tài liệu.
 - Ví dụ thật: `out/07_cases.md` mục A1. Câu "Lô hàng đóng gói sẵn là gì?" → word `[lô, hàng, đóng_gói, sẵn, gì]`; char 42 n-gram, 35 có trong vocabulary.
 - Điểm để thảo luận: từ hỏi "gì" có DF chỉ 69 nên IDF rất cao, trọng số VSM lớn nhất trong câu (0,581) dù không mang nội dung (A3). Đây là lý do có thể mở rộng danh sách stopword cho từ hỏi.
-- Bằng chứng từ kết quả: trên dữ liệu sạch word nhỉnh hơn (BM25 nDCG@10 0,656 so với 0,631); khi có nhiễu char tụt ít hơn rõ rệt (mục 5).
+- Bằng chứng từ kết quả: trên câu sạch không cách nào hơn hẳn. Hiệu nDCG@10 word − char trên test, kèm CI 95% bootstrap theo cặp (tính một lần, chưa đưa vào script):
+  - BM25 +0,026 [+0,009; +0,042]: word hơn.
+  - VSM −0,011 [−0,030; +0,007]: không rõ.
+  - LSI −0,027 [−0,048; −0,008]: char hơn.
+
+  Khi có nhiễu thì char tụt ít hơn rõ rệt (mục 5).
 - Cranfield: tiếng Anh tách theo khoảng trắng nên không cần công cụ tách từ, nhưng tiếng Anh biến hình nên cần Porter stemming. Stemming tăng MAP phía word khoảng 0,02–0,03 (bảng `word_nostem_*` trong `out/06_cranfield/results.csv`).
 
 ## Mục 3. Mô hình và công thức xếp hạng (bản 3.5đ: cần 2, có 3)
@@ -78,23 +83,28 @@ Cả ba tính điểm bằng tích vô hướng q · d, chỉ khác cách đặt
 | char LSI | 0,454 | 10–16% | 7 → 14 → 25% |
 
 - Char bền hơn word rõ rệt với bỏ dấu, Telex, gõ sai, phát âm và cả 3 mức hỗn hợp (CI của hiệu không chứa 0, cả 3 mô hình). Lỗi càng nặng, khoảng cách càng lớn.
-- Ngoại lệ: viết tắt. Word tụt 3–7%, char tụt nhiều hơn word ở VSM và LSI.
+- Ngoại lệ: viết tắt. Word bền bất thường, chỉ tụt 3–7% so với 25–42% ở các bộ đơn khác; char tụt ở mức bình thường như các bộ khác (VSM 10,5% so với 8,5–15,2%). Vì vậy ở VSM và LSI, char tụt nhiều hơn word.
 - Hỗn hợp 10/20/40% trình bày thành đường liều–đáp ứng, không phải 3 điều kiện rời.
 - Báo cả tụt tuyệt đối và tụt %: bỏ dấu làm word BM25 tụt 0,166 (nhiều hơn VSM 0,130) nhưng chỉ 25% (ít hơn VSM 29%).
 
 ### Ca tốt / ca xấu (`out/07_cases.md`, mỗi quy tắc kèm số câu)
 
 - B1, ca tốt cho char: với bộ hỗn hợp 40%, 155 câu mà word BM25 mất đáp án khỏi top 10 còn char BM25 giữ được. Ví dụ "Tòa gia đình có thẩm quyền xét xử..." → "Yòa gia đìnhcó... xư3 ácc..." : word hạng 1 → 67, char hạng 1 → 1.
-- B2, viết tắt làm char tụt hơn word. Cơ chế đo được:
-  - viết tắt thay cả cụm từ ("cơ quan" → "cq") nên char mất nhiều n-gram nhất (19,9%) mà gần như không giữ được phần nào;
-  - phía word, viết tắt làm mất ít term nhất (19,4%, gõ sai là 30,3%) và là những term phổ biến, IDF thấp (3,68 so với khoảng 4,45 ở các bộ khác: "được", "không", "cơ quan", "nhà nước"), nên word ít bị ảnh hưởng.
+- B2, viết tắt là bộ duy nhất word bền hơn char. Điểm bất thường nằm ở phía word, không phải char:
+  - Char mất 19,9% n-gram, gần bằng bỏ dấu và Telex (18,2%, 18,1%).
+  - Word mất ít term nhất: 19,4%, so với khoảng 28–30% ở các bộ khác. Lý do: viết tắt thay cả cụm ("cơ quan" → "cq") nên chỉ làm mất đúng một từ ghép. Lỗi gõ ở một âm tiết cũng làm hỏng cả từ ghép chứa nó, và lỗi dính từ còn kéo theo từ bên cạnh.
+  - Term word bị mất là những từ phổ biến, IDF thấp (3,68 so với khoảng 4,45 ở các bộ khác), như "được", "không", "cơ quan", "nhà nước". Mất chúng thì điểm word ít thay đổi.
 - B3, ca xấu trên câu sạch: 316 / 788 câu word BM25 đưa tài liệu khác lên hạng 1, đáp án ở hạng 2–10.
   - Có ca sai thật: "xe máy" khớp nhầm "xe máy chuyên dùng".
-  - Có ca tài liệu hạng 1 có thể cũng trả lời được (thông tư cũ cùng nội dung với nghị định là đáp án). Đây là dấu hiệu đáp án bị thiếu; cần người đọc xác nhận.
+  - Có ca tài liệu hạng 1 có thể cũng trả lời được (thông tư cũ cùng nội dung với nghị định là đáp án). Đây là dấu hiệu đáp án bị thiếu.
+  - Mới xem 5 ca. Nhóm cần đọc khoảng 20 ca trước khi đưa nhận định "đáp án bị thiếu" lên slide.
 - B4: 62 câu không mô hình nào đưa đáp án vào top 10; 9 câu không vào cả top 100. Hai nguyên nhân thấy trong ví dụ:
   - lệch từ vựng: hỏi "quán karaoke" nhưng điều luật đáp án không chứa chữ "karaoke";
   - đáp án quá dài: hỏi "quẹt chân chống", điều luật đáp án có cụm "chân chống" nhưng dài 12.417 ký tự, liệt kê hàng chục hành vi, nên phần khớp bị loãng.
-- B5: chỉ 3 câu VSM hạng 1 mà LSI rơi khỏi top 10. LSI thua VSM do tụt hạng nhẹ ở nhiều câu, không phải hỏng nặng ở vài câu.
+- B5: chỉ 3 câu VSM hạng 1 mà LSI rơi khỏi top 10, và không câu nào chứa số hiệu văn bản. Giả thuyết "LSI thua vì câu hỏi có số hiệu" bị bác bỏ.
+  - Đo trên câu sạch (word): LSI xếp đáp án thấp hơn VSM ở 28% câu, cao hơn ở 21%, bằng nhau ở 52%.
+  - Ở các câu LSI thua, trung vị tụt 6 hạng; 41 câu VSM có đáp án trong top 10 mà LSI thì không.
+  - Nghĩa là LSI thua do tụt hạng vừa phải ở nhiều câu (tính một lần, chưa đưa vào script).
 - B6, ca tốt: 24 câu cả 6 mô hình đều hạng 1 kể cả ở nhiễu nặng.
 
 ### Cranfield (bắt buộc MAP, P, R, F1; `out/06_cranfield/results.csv`)
@@ -105,9 +115,17 @@ Cả ba tính điểm bằng tích vô hướng q · d, chỉ khác cách đặt
 | char VSM / BM25 / LSI | 0,270 / 0,265 / 0,295 | 0,047–0,051 | 0,70–0,76 | 0,085–0,093 |
 
 - Tham số chốt trước khi chạy (BM25 1,2 / 0,75; LSI 200 chiều), vì Cranfield không có validation riêng.
-- Đã kiểm chứng cài đặt: điểm BM25 khớp tính tay, VSM khớp cosine của scikit-learn (sai lệch < 10⁻⁵).
+- Đã kiểm chứng cài đặt một lần (chưa đưa vào script): điểm BM25 khớp tính tay, VSM khớp cosine của scikit-learn (sai lệch < 10⁻⁵).
 - P thấp là đương nhiên: khoảng 7 tài liệu đúng trên 100 tài liệu trả về.
-- Thứ hạng mô hình khác Zalo (LSI cao nhất), cho thấy thứ hạng phụ thuộc ngữ liệu. Vì vậy đề tài chỉ kết luận về độ bền, không kết luận mô hình nào tốt nhất.
+- So sánh trên MAP, CI 95% bootstrap theo cặp trên 225 câu (tính một lần):
+  - LSI hơn VSM: word +0,028 [+0,016; +0,041], char +0,025 [+0,014; +0,037].
+  - BM25 hơn VSM rất ít: word +0,015 [+0,000; +0,031].
+  - LSI và BM25: không phân biệt được (+0,013 [−0,006; +0,030]).
+  - Word hơn char: BM25 +0,036 [+0,020; +0,053].
+- Thứ hạng mô hình phụ thuộc ngữ liệu:
+  - BM25 − VSM là +0,21 nDCG@10 trên Zalo nhưng chỉ khoảng +0,015 MAP trên Cranfield.
+  - LSI thua VSM trên Zalo nhưng thắng trên Cranfield.
+  - Vì vậy đề tài chỉ kết luận về độ bền, không kết luận mô hình nào tốt nhất.
 
 ## Hạn chế (đưa vào báo cáo)
 
