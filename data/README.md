@@ -52,3 +52,13 @@ Mỗi dòng có dạng `{"id", "text", "errors"}`, trong đó `errors` là danh 
 
 `xem_mau.csv` đặt câu sạch cạnh 8 bản nhiễu để đọc kiểm tra.
 
+
+# Dữ liệu: Cranfield
+
+Bộ ngữ liệu chuẩn tiếng Anh: 1.400 tài liệu khí động học, 225 câu hỏi, 1.612 cặp câu hỏi – tài liệu đúng (trung bình 7,2 tài liệu đúng mỗi câu). Dùng ở bước 06 để báo MAP, P, R, F1 trên một bộ chuẩn.
+
+Nguồn: bản XML/TREC tại [oussbenk/cranfield-trec-dataset](https://github.com/oussbenk/cranfield-trec-dataset). `src/06_cranfield.py` tự tải 3 file vào `data/cranfield/raw/` (không có trên Git) và kiểm tra SHA-256.
+
+- qrels đánh số câu hỏi theo thứ tự 1..225, không theo số `<num>` trong file câu hỏi.
+- Chỉ nhãn > 0 được tính là đúng.
+- Nội dung tài liệu lấy từ `<text>`, vốn đã mở đầu bằng tiêu đề; 2 tài liệu có `<text>` rỗng thì dùng tiêu đề.
