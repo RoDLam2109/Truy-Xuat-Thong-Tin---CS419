@@ -1,0 +1,35 @@
+% Biên dịch: cd slides && pdflatex main.tex (hoặc xelatex / lualatex)
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme[progressbar=frametitle]{metropolis}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5]{fontenc}  % bảng mã tiếng Việt cho pdflatex
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setsansfont{Noto Sans}
+\fi
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{errred}{HTML}{C0392B}
+\newcommand{\err}[1]{\textcolor{errred}{\textbf{#1}}}  % phần bị lỗi trong câu nhiễu
+
+\title{Đánh giá độ bền của các mô hình truy xuất thông tin\\với câu truy vấn tiếng Việt bị lỗi}
+\subtitle{Evaluating the Robustness of Information Retrieval Models under Noisy Vietnamese Queries}
+\author{Nhóm \dots} % TODO: tên nhóm, thành viên
+\institute{CS419 -- Truy xuất thông tin} % TODO: giảng viên
+\date{12/2026}
+
+\begin{document}
+\maketitle
+\input{sections/01_gioi_thieu}
+\input{sections/02_chon_term}
+\input{sections/03_mo_hinh}
+\input{sections/04_chi_muc}
+\input{sections/05_danh_gia}
+\input{sections/06_ket_luan}
+\end{document}

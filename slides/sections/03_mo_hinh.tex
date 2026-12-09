@@ -1,0 +1,166 @@
+\section{Mô hình và công thức xếp hạng}
+
+\begin{frame}{Khung chung: điểm = tích vô hướng của hai vector}
+  \[ \mathrm{score}(q, d) = \sum_{t} q_t \cdot d_t \]
+  Ba mô hình chỉ khác nhau ở con số đặt vào vector tài liệu $d$ và vector câu hỏi $q$:
+  \vspace{0.5em}
+
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & Vector tài liệu $d$ & Vector câu hỏi $q$ \\
+    \midrule
+    VSM  & TF-IDF, chuẩn hóa độ dài 1 & TF-IDF, chuẩn hóa độ dài 1 \\
+    BM25 & Trọng số BM25: TF bão hòa, phạt tài liệu dài & 1 nếu có term, 0 nếu không \\
+    LSI  & TF-IDF chiếu xuống $k$ chiều bằng SVD, độ dài 1 & Chiếu bằng đúng phép chiếu đó, độ dài 1 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \normalsize
+  Cả 6 hệ (word / char $\times$ 3 mô hình) dùng chung một cài đặt, chỉ đổi ma trận đầu vào.
+\end{frame}
+
+\begin{frame}{VSM: mô hình không gian vector~[2]}
+  \begin{itemize}
+    \item Tài liệu và câu hỏi là vector trong không gian có mỗi chiều là một term
+    \item Trọng số TF-IDF: term xuất hiện nhiều trong tài liệu (TF) nhưng hiếm trong corpus (IDF) thì quan trọng
+      \[ w_{t,d} = \mathrm{TF}(t,d) \cdot \mathrm{IDF}(t), \qquad \mathrm{IDF}(t) = \ln\frac{1+N}{1+\mathrm{DF}(t)} + 1 \]
+    \item Xếp hạng theo cosine: chuẩn hóa mỗi vector về độ dài 1 để tài liệu dài không thắng chỉ vì nhiều chữ
+      \[ \cos(q, d) = \frac{q \cdot d}{\lVert q \rVert \, \lVert d \rVert} \]
+  \end{itemize}
+  \vfill
+  \textbf{Vì sao dùng:} mốc so sánh cơ bản, không có tham số; IDF làm mịn ($+1$) để không chia cho 0.\\
+  \textbf{Hạn chế:} TF tăng tuyến tính (lặp 30 lần nặng gấp 30 lần); chuẩn hóa cosine có xu hướng ưu tiên tài liệu ngắn~[1].
+\end{frame}
+
+\begin{frame}{BM25: từ mô hình xác suất~[3, 4]}
+  \begin{itemize}
+    \item \textbf{BIM}: xếp hạng theo xác suất tài liệu liên quan; term chỉ có / không có, cho ra trọng số kiểu IDF
+    \item \textbf{2-Poisson}: số lần term xuất hiện tuân theo hai phân phối (tài liệu thực sự nói về term hay không)
+      $\Rightarrow$ đóng góp của TF phải \alert{bão hòa}
+    \item \textbf{BM25}: xấp xỉ đơn giản của 2-Poisson, thêm \alert{chuẩn hóa độ dài}
+  \end{itemize}
+  \[ \mathrm{score}(q,d) = \sum_{t \in q} \mathrm{IDF}(t)\cdot
+     \frac{\mathrm{TF}(t,d)\,(k_1+1)}{\mathrm{TF}(t,d) + k_1\left(1 - b + b\,\frac{|d|}{\mathrm{avgdl}}\right)} \]
+  \[ \mathrm{IDF}(t) = \ln\!\left(1 + \frac{N - \mathrm{DF}(t) + 0{,}5}{\mathrm{DF}(t) + 0{,}5}\right) \]
+  \begin{itemize}
+    \item $k_1$: TF bão hòa nhanh hay chậm ($k_1 = 0$: chỉ xét có / không)
+    \item $b$: mức phạt tài liệu dài ($b = 0$: không phạt, $b = 1$: chia hết theo độ dài)
+    \item Term trong câu hỏi đếm một lần: câu hỏi ngắn, hiếm khi lặp từ
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{LSI: chỉ mục ngữ nghĩa tiềm ẩn~[5]}
+  \begin{itemize}
+    \item Phân tích SVD ma trận TF-IDF (tài liệu $\times$ term), giữ $k$ thành phần lớn nhất:
+      \[ A \approx U_k \Sigma_k V_k^{\top} \]
+    \item Tài liệu: $d \mapsto d\,V_k$ (vector $k$ chiều); câu hỏi chiếu bằng đúng $V_k$: $q \mapsto q\,V_k$
+    \item Xếp hạng theo cosine trong không gian $k$ chiều
+    \item Ý tưởng: các term hay đi cùng nhau (đồng nghĩa, cùng chủ đề) gộp vào cùng một trục, nên tài liệu không chứa đúng chữ của câu hỏi vẫn có thể được tìm thấy
+    \item SVD ngẫu nhiên (TruncatedSVD~[6, 13]) vì ma trận lớn: 61.425 $\times$ 111.181 với char
+  \end{itemize}
+  \vfill
+  \textbf{Đánh đổi:} $k$ nhỏ thì nén mạnh, mất chi tiết; $k$ càng lớn LSI càng tiến về VSM
+  (giữ đủ mọi thành phần thì LSI chính là VSM).
+\end{frame}
+
+\begin{frame}{Ví dụ thật: BM25 và VSM cho cùng một cặp câu hỏi -- tài liệu}
+  \small
+  Câu hỏi: \emph{Lô hàng đóng gói sẵn là gì?} -- đáp án \texttt{21/2014/tt-bkhcn+3} (534 term, trung bình 188,8).
+  BM25 word, $k_1 = 0{,}9$, $b = 0{,}75$, $N = 61.425$.
+  \vspace{0.5em}
+
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \textbf{BM25}\\[2pt]
+      \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        term & DF & IDF & TF & đóng góp \\
+        \midrule
+        lô        & 553   & 4,709 & 10 & 7,374 \\
+        hàng      & 6.355 & 2,269 & 32 & 4,041 \\
+        đóng\_gói & 397   & 5,040 & 34 & 9,011 \\
+        sẵn       & 329   & 5,228 & 31 & 9,293 \\
+        gì        & 69    & 6,784 & 0  & 0 \\
+        \midrule
+        \textbf{tổng} & & & & \textbf{29,719} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \textbf{VSM}\\[2pt]
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        term & $q_t$ & $d_t$ & $q_t d_t$ \\
+        \midrule
+        lô        & 0,427 & 0,164 & 0,070 \\
+        hàng      & 0,244 & 0,300 & 0,073 \\
+        đóng\_gói & 0,451 & 0,589 & 0,266 \\
+        sẵn       & 0,465 & 0,554 & 0,258 \\
+        gì        & 0,581 & 0     & 0 \\
+        \midrule
+        \textbf{cosine} & & & \textbf{0,667} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{itemize}
+    \item BM25: \texttt{hàng} có TF 32 nhưng chỉ đóng góp 4,0, vì TF bão hòa và \texttt{hàng} phổ biến (IDF thấp)
+    \item VSM: \texttt{gì} có trọng số lớn nhất trong câu hỏi vì hiếm trong văn bản luật, nhưng tài liệu không chứa nó
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Chọn tham số BM25 trên validation sạch}
+  \small
+  nDCG@10 trên 2.408 câu validation (word). Thử $6 \times 6$ cặp $(k_1, b)$, chọn ô cao nhất.
+  \vspace{0.5em}
+
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    $k_1 \backslash b$ & 0,3 & 0,45 & 0,6 & 0,75 & 0,9 & 1,0 \\
+    \midrule
+    0,6 & 0,623 & 0,644 & 0,657 & 0,670 & 0,672 & 0,669 \\
+    0,9 & 0,622 & 0,647 & 0,663 & \alert{\textbf{0,674}} & 0,671 & 0,664 \\
+    1,2 & 0,618 & 0,644 & 0,661 & 0,672 & 0,666 & 0,658 \\
+    1,5 & 0,611 & 0,640 & 0,657 & 0,667 & 0,661 & 0,649 \\
+    1,8 & 0,604 & 0,636 & 0,655 & 0,661 & 0,656 & 0,641 \\
+    2,1 & 0,595 & 0,631 & 0,648 & 0,655 & 0,650 & 0,631 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Chọn: word $k_1 = 0{,}9$, $b = 0{,}75$; char $k_1 = 0{,}9$, $b = 0{,}9$ (0,6423)
+    \item So với mặc định $(1{,}2;\ 0{,}75)$ chỉ tăng 0,002 -- 0,005, nhỏ hơn sai số chuẩn ($\approx$ 0,008): BM25 không nhạy tham số
+    \item $b$ thấp tụt mạnh: văn bản luật dài ngắn rất khác nhau, phải phạt độ dài
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Chọn số chiều LSI trên validation sạch}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=0.75\linewidth, xmode=log, log basis x=2,
+            xtick={64,128,256,512,1024,2048}, xticklabels={64,128,256,512,1024,2048},
+            xlabel={số chiều $k$}, ylabel={nDCG@10 (validation)}, ymin=0.15, ymax=0.55,
+            legend pos=south east, legend style={font=\scriptsize}, tick label style={font=\scriptsize},
+            label style={font=\scriptsize}]
+          \addplot[mark=*, mDarkTeal, thick] coordinates {(64,0.2105) (128,0.2717) (256,0.3537) (512,0.4221) (768,0.4477) (1024,0.4616) (1536,0.4781) (2048,0.4891)};
+          \addplot[mark=square*, mLightBrown, thick] coordinates {(64,0.2498) (128,0.3444) (256,0.4158) (512,0.4536) (768,0.469) (1024,0.4739) (1536,0.4794) (2048,0.4798)};
+          \addplot[dashed, mDarkTeal, domain=64:2048] {0.5032};
+          \addplot[dashed, mLightBrown, domain=64:2048] {0.4821};
+          \legend{LSI word, LSI char, VSM word, VSM char}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      \begin{itemize}
+        \item Càng nhiều chiều càng tốt, nhưng luôn \alert{dưới VSM} và tiến dần về VSM
+        \item Quy tắc: chỉ lấy số chiều lớn hơn nếu nDCG@10 tăng thêm $> 0{,}001$ (SVD tốn thời gian)
+        \item Chọn: word 2048 (vẫn còn tăng), char 1536 (lên 2048 chỉ thêm 0,0004)
+        \item Giới hạn số chiều để LSI vẫn là biểu diễn \emph{nén}, khác VSM
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
