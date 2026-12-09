@@ -1,0 +1,171 @@
+\section{Giới thiệu}
+
+\begin{frame}{Vấn đề: người dùng không gõ đúng như văn bản luật}
+  \begin{itemize}
+    \item Người dân tra cứu pháp luật bằng câu hỏi tự nhiên, thường gõ vội trên điện thoại:
+      \begin{itemize}
+        \item không dấu, lỗi bộ gõ Telex, gõ nhầm phím, sai chính tả theo phát âm, viết tắt
+      \end{itemize}
+    \item Mô hình truy xuất dựa trên từ vựng (VSM, BM25, LSI) chỉ tính điểm trên các term khớp chính xác
+      \begin{itemize}
+        \item sai một ký tự là mất cả term: \texttt{xét\_xử} $\neq$ \texttt{xétxử}
+      \end{itemize}
+    \item Văn bản luật thì luôn viết chuẩn, nên mọi lỗi đều nằm ở phía câu hỏi
+  \end{itemize}
+  \vfill
+  \alert{Câu hỏi:} khi câu hỏi bị lỗi, chất lượng truy xuất tụt bao nhiêu, và cách biểu diễn nào bền hơn?
+\end{frame}
+
+\begin{frame}{Ví dụ thật: một câu hỏi, nhiều kiểu lỗi}
+  \small
+  \begin{tabular}{@{}l l c c@{}}
+    \toprule
+    Loại lỗi & Câu hỏi & \multicolumn{2}{c}{Hạng (BM25)} \\
+             &         & word & char \\
+    \midrule
+    Sạch        & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?                                   & 1 & 1 \\
+    Bỏ dấu      & Tòa gia đình có thẩm quyền \err{xet} xử các \err{vu} án hình \err{su} nào?                  & 5 & 2 \\
+    Telex       & \err{Toaf} gia đình có \err{thảm} quyền xét xử các vụ án hình \err{sưj} nào?                & 3 & 2 \\
+    Gõ sai phím & Tòa gia đình có thẩm \err{qquyền} \err{xétxử} \err{ác} vụ án hình sự nào?                  & 2 & 1 \\
+    Phát âm     & Tòa gia đình có \err{thẫm} quyền xét xử \err{cát} vụ \err{áng} hình sự nào?                 & 1 & 1 \\
+    Hỗn hợp 40\% & \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}? & \alert{67} & \alert{1} \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Lỗi càng nặng, BM25 trên \emph{từ} càng đẩy đáp án xuống sâu; BM25 trên \emph{chuỗi ký tự} vẫn giữ hạng 1
+    \item Đây là một câu; các phần sau đo trên toàn bộ 788 câu test để xem xu hướng này có đúng chung không
+  \end{itemize}
+  \vfill
+  {\scriptsize Nguồn: Zalo Legal, câu \texttt{01191d25\dots}, đáp án Thông tư 02/2018/TT-TANDTC, Điều 3.}
+\end{frame}
+
+\begin{frame}{Mục tiêu và câu hỏi nghiên cứu}
+  Mục tiêu là \alert{đo độ bền} của các hệ truy xuất khi câu hỏi bị lỗi, không phải tìm ``mô hình tốt nhất''.
+  \vspace{1em}
+  \begin{description}[RQ1]
+    \item[RQ1] Mỗi loại lỗi làm chất lượng truy xuất tụt bao nhiêu?
+    \item[RQ2] Chọn term theo \emph{từ} (PyVi) hay theo \emph{chuỗi ký tự} (char n-gram 3--5), cách nào bền hơn?
+    \item[RQ3] Mô hình xếp hạng (VSM, BM25, LSI) có làm thay đổi độ bền không?
+    \item[RQ4] Khi tỉ lệ từ bị lỗi tăng 10\% $\rightarrow$ 20\% $\rightarrow$ 40\%, chất lượng giảm như thế nào?
+  \end{description}
+\end{frame}
+
+\begin{frame}{Dữ liệu: Zalo Legal}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item Nguồn: Zalo AI Challenge 2021 -- Legal Text Retrieval, bản chuẩn hóa của GreenNode~[15]
+        \item Corpus: 61.425 điều luật, mỗi điều có tiêu đề và nội dung
+        \item 3.298 dòng câu hỏi; bỏ 102 dòng lặp còn 3.196 câu
+        \item Đáp án (qrels) do người gán; trung bình 1,006 đáp án mỗi câu
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Tập & Câu hỏi & Đáp án \\
+        \midrule
+        Test (đánh giá)        & 788   & 793 \\
+        Validation (chọn tham số) & 2.408 & 2.480 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{1em}
+      \begin{itemize}
+        \item Bỏ khỏi validation 24 câu cũng có ở test (đáp án hai bên khác nhau) và câu trùng nội dung với test
+        \item Không mô hình nào học từ câu hỏi, nên không cần tập train
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bộ nhiễu NoiseV2: sinh lỗi có kiểm soát}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}llr@{}}
+        \toprule
+        Bộ & Loại lỗi & Từ sai \\
+        \midrule
+        no\_diacritics & Bỏ dấu cả từ (\texttt{xét} $\rightarrow$ \texttt{xet}) & 20,0\% \\
+        telex     & Lỗi bộ gõ (\texttt{tòa} $\rightarrow$ \texttt{toaf}) & 20,0\% \\
+        typo      & Nhầm, thiếu, đảo, lặp phím, dính từ & 20,0\% \\
+        phonetic  & Sai theo phát âm (\texttt{nào} $\rightarrow$ \texttt{lào}) & 19,8\% \\
+        abbrev    & Viết tắt (\texttt{ô tô} $\rightarrow$ \texttt{oto}) & 20,4\% \\
+        \midrule
+        mixed\_low    & Hỗn hợp nhẹ   & 10,7\% \\
+        mixed\_medium & Hỗn hợp vừa   & 20,7\% \\
+        mixed\_high   & Hỗn hợp nặng  & 40,4\% \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \small
+      \begin{itemize}
+        \item Sinh trên cùng 788 câu test, giữ nguyên id: so được \emph{từng cặp} câu sạch -- nhiễu
+        \item 5 bộ đơn cùng liều lượng $\approx$ 20\% số từ, nên so được các loại lỗi với nhau
+        \item 3 bộ hỗn hợp trộn Telex, gõ sai, phát âm, viết tắt ở 3 mức: đo theo liều lượng
+        \item Có hạt giống cố định: chạy lại cho đúng bộ nhiễu cũ
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phạm vi và thiết lập thử nghiệm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Dữ liệu}
+      \begin{itemize}
+        \item Zalo Legal: 61.425 điều luật
+        \item Test 788 câu, validation 2.408 câu, hai tập không trùng nhau
+        \item 8 bộ nhiễu sinh tự động trên 788 câu test:
+          \begin{itemize}
+            \item 5 loại lỗi đơn, mỗi loại sai khoảng 20\% số từ
+            \item 3 mức hỗn hợp: 10\%, 20\%, 40\%
+          \end{itemize}
+        \item Cranfield: bộ chuẩn tiếng Anh, dùng để kiểm chứng
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Hệ thống và cách đánh giá}
+      \begin{itemize}
+        \item 2 cách chọn term $\times$ 3 mô hình = 6 hệ truy xuất
+        \item Tham số chọn trên validation sạch, đóng băng, rồi chấm test đúng một lần
+        \item Đo độ tụt (sạch $-$ nhiễu) trên từng cặp câu, kèm khoảng tin cậy 95\%
+        \item Độ đo: nDCG@10, MRR@10, MAP, P, R, F1
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quy trình và bố cục trình bày}
+  \centering
+  \begin{tikzpicture}[
+      node distance=4mm and 2.5mm,
+      box/.style={draw=mDarkTeal, rounded corners, fill=mDarkTeal!8, minimum height=12mm,
+                  text width=17mm, inner sep=1mm, align=center, font=\scriptsize},
+      part/.style={font=\scriptsize\bfseries, text=mLightBrown},
+      arrow/.style={-{Stealth}, thick, mDarkTeal}]
+    \node[box] (data)  {Zalo Legal\\test / val + 8 bộ nhiễu};
+    \node[box, right=of data] (norm)  {Chuẩn hóa\\NFC, chữ thường};
+    \node[box, right=of norm]  (term)  {Chọn term\\word / char};
+    \node[box, right=of term]  (index) {Lập chỉ mục\\đảo ngược};
+    \node[box, right=of index] (model) {Mô hình\\VSM, BM25, LSI};
+    \node[box, right=of model] (eval)  {Đánh giá\\độ tụt, CI};
+    \foreach \a/\b in {data/norm, norm/term, term/index, index/model, model/eval}
+      \draw[arrow] (\a) -- (\b);
+    \node[part, below=of term]  {Phần 2};
+    \node[part, below=of model] {Phần 3};
+    \node[part, below=of index] {Phần 4};
+    \node[part, below=of eval]  {Phần 5};
+  \end{tikzpicture}
+  \vfill
+  \begin{enumerate}
+    \item Giới thiệu
+    \item Chọn term: từ (PyVi) và chuỗi ký tự (char n-gram), lý do và ví dụ
+    \item Mô hình và công thức xếp hạng: VSM, BM25, LSI
+    \item Lập chỉ mục và xử lý câu truy vấn
+    \item Đánh giá trên Zalo Legal có nhiễu và trên Cranfield; ca tốt, ca xấu
+  \end{enumerate}
+\end{frame}

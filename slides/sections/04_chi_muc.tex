@@ -1,0 +1,77 @@
+\section{Lập chỉ mục và xử lý câu truy vấn}
+
+\begin{frame}{Thuật toán lập chỉ mục}
+  \begin{enumerate}
+    \item Tách term mọi tài liệu (phần 2), tra vocabulary để đổi term thành số thứ tự cột
+    \item Đếm $\mathrm{TF}(t, d)$, lưu thành \alert{ma trận thưa} dạng CSR: chỉ lưu các ô khác 0
+      \begin{itemize}
+        \item \texttt{data}: giá trị; \texttt{indices}: cột; \texttt{indptr}: hàng $i$ nằm ở đoạn nào
+      \end{itemize}
+    \item Tính sẵn trọng số cho từng mô hình:
+      \begin{itemize}
+        \item TF thô $\rightarrow$ trọng số BM25 (sau khi chọn $k_1, b$)
+        \item TF-IDF chuẩn hóa độ dài 1 $\rightarrow$ VSM; nén SVD $\rightarrow$ LSI
+        \item lưu IDF để dùng lại cho câu hỏi
+      \end{itemize}
+    \item \textbf{Chỉ mục đảo ngược}: chuyển vị ma trận thành CSR theo term. Mỗi hàng là \emph{danh sách thẻ} (postings) của một term: các cặp (tài liệu, trọng số)
+  \end{enumerate}
+  \vfill
+  \small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    & Ô khác 0 & Mật độ & Kích thước \\
+    \midrule
+    Word: 61.425 $\times$ 16.498 & 4,75 triệu & 0,47\% & 38 MB \\
+    Char: 61.425 $\times$ 111.181 & 44,7 triệu & 0,65\% & 358 MB \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Chỉ mục đảo ngược: ví dụ thật}
+  \centering
+  \begin{tikzpicture}[font=\small,
+      term/.style={draw=mDarkTeal, fill=mDarkTeal!10, rounded corners, minimum width=18mm, minimum height=7mm},
+      post/.style={draw=gray, minimum height=7mm, inner sep=2pt, font=\scriptsize\ttfamily}]
+    \node[term] (t) {\texttt{sẵn}};
+    \node[right=2mm of t, font=\scriptsize] (df) {DF = 329};
+    \node[post, right=4mm of df] (p1) {01/2011/tt-bnv+3 : 1};
+    \node[post, right=0mm of p1] (p2) {01/2011/tt-bnv+5 : 1};
+    \node[right=1mm of p2] {\dots};
+    \node[post, below=3mm of p2, fill=mLightBrown!20] (pa) {21/2014/tt-bkhcn+3 : 31};
+    \node[left=2mm of pa, font=\scriptsize] {thẻ của đáp án:};
+    \draw[-{Stealth}] (t) -- (df);
+  \end{tikzpicture}
+  \vfill
+  \begin{itemize}
+    \item Mỗi thẻ: (tài liệu, TF). Danh sách sắp theo thứ tự tài liệu trong corpus
+    \item Câu hỏi có term \texttt{sẵn} chỉ cần duyệt 329 thẻ thay vì 61.425 tài liệu
+    \item Term càng hiếm thì danh sách càng ngắn và IDF càng cao: ở ví dụ này 3 term hiếm (\texttt{lô}, \texttt{đóng\_gói}, \texttt{sẵn}) chiếm 86\% điểm BM25
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Thuật toán xử lý câu truy vấn}
+  \begin{enumerate}
+    \item Tiền xử lý và tách term \alert{y hệt} tài liệu; bỏ term không có trong vocabulary
+    \item Tạo vector câu hỏi theo mô hình (TF-IDF / 0-1 / chiếu SVD)
+    \item \textbf{Cộng dồn theo term} (term-at-a-time): với mỗi term của câu hỏi, duyệt danh sách thẻ,
+      cộng $q_t \cdot w_{t,d}$ vào điểm của tài liệu $d$
+    \item Lấy 100 tài liệu điểm cao nhất bằng chọn từng phần (\texttt{np.partition}, $O(N)$),
+      bỏ tài liệu điểm 0; bằng điểm thì xếp theo id tài liệu để kết quả ổn định
+  \end{enumerate}
+  \begin{itemize}
+    \item Xử lý 64 câu hỏi một lượt: nhân ma trận thưa (câu hỏi $\times$ chỉ mục đảo ngược)
+    \item LSI dùng vector dày $k$ chiều: mọi tài liệu đều có điểm, nên tính với toàn bộ tài liệu
+  \end{itemize}
+  \vfill
+  \small
+  \textbf{Ví dụ thật}: ``Lô hàng đóng gói sẵn là gì?'' (BM25 word) chạm 7.110 / 61.425 tài liệu.\\[3pt]
+  \begin{tabular}{@{}rlr@{\hspace{2em}}rlr@{}}
+    \toprule
+    Hạng & Tài liệu & Điểm & Hạng & Tài liệu & Điểm \\
+    \midrule
+    1 & \texttt{21/2014/tt-bkhcn+3} (đáp án) & 29,72 & 4 & \texttt{21/2014/tt-bkhcn+4}  & 21,99 \\
+    2 & \texttt{19/2014/tt-bkhcn+12}         & 28,82 & 5 & \texttt{21/2014/tt-bkhcn+25} & 21,85 \\
+    3 & \texttt{21/2014/tt-bkhcn+5}          & 28,01 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}

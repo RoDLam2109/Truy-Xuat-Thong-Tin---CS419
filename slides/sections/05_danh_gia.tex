@@ -1,0 +1,333 @@
+\section{Đánh giá}
+
+\begin{frame}{Độ đo}
+  \small
+  Với mỗi câu hỏi: $R$ là tập tài liệu đúng, $SR$ là danh sách hệ thống trả về (tối đa 100), $r_i$ là hạng của tài liệu đúng thứ $i$.
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Không xét thứ tự}~[1]
+      \[ P = \frac{|SR \cap R|}{|SR|} \quad R = \frac{|SR \cap R|}{|R|} \quad F_1 = \frac{2PR}{P+R} \]
+      \textbf{Xét thứ tự}
+      \[ AP = \frac{1}{|R|}\sum_{i} \frac{i}{r_i}, \qquad MAP = \text{trung bình } AP \]
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \[ MRR@10 = \frac{1}{r_1} \text{ nếu } r_1 \le 10 \]
+      \[ nDCG@10 = \frac{\sum_{r_i \le 10} 1/\log_2(r_i+1)}{\text{DCG của xếp hạng hoàn hảo}} \ \ [7] \]
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{itemize}
+    \item \alert{nDCG@10 là độ đo chính}: người dùng chỉ đọc vài kết quả đầu; là độ đo dùng khi chọn tham số
+    \item Zalo Legal gần như chỉ 1 đáp án mỗi câu, nên mọi độ đo xếp hạng đều quy về ``đáp án đứng hạng mấy'';
+      $P \le 0{,}01$ và $F_1 \approx 2P$ không phân biệt được mô hình $\Rightarrow$ P, R, F1, MAP có ý nghĩa hơn trên Cranfield
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Quy trình đánh giá}
+  \begin{enumerate}
+    \item Chọn tham số trên \alert{validation sạch} (2.408 câu), không nhìn câu nhiễu hay test
+    \item Đóng băng tham số, chạy 6 hệ trên test sạch và 8 bộ nhiễu
+    \item Chấm test \alert{đúng một lần}: không quay lại sửa tham số sau khi thấy điểm test
+  \end{enumerate}
+  \vspace{0.5em}
+  \textbf{Độ tụt} khi có nhiễu, so theo từng cặp câu (cùng id, cùng đáp án):
+  \[ \text{tụt} = \text{nDCG sạch} - \text{nDCG nhiễu}, \qquad \text{tụt \%} = \text{tụt} \,/\, \text{nDCG sạch} \]
+  \begin{itemize}
+    \item Báo cả hai: tụt tuyệt đối bất lợi cho hệ có điểm sạch cao, tụt \% bất lợi cho hệ có điểm sạch thấp
+    \item \textbf{Khoảng tin cậy 95\%} bằng bootstrap theo cặp~[11, 12]: bốc lại 788 câu (có lặp) 2.000 lần,
+      lấy phân vị 2,5\% và 97,5\%. Mọi hệ và bộ nhiễu dùng chung các lần bốc
+    \item \textbf{Word với char}: hiệu (tụt word $-$ tụt char) cùng mô hình, cùng bộ nhiễu, kèm CI
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả trên câu sạch (test, 788 câu)}
+  \small
+  \centering
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Hệ & nDCG@10 & CI 95\% & MRR@10 & MAP & P & R & F1 \\
+    \midrule
+    word VSM  & 0,448 & [0,419; 0,475] & 0,400 & 0,409 & 0,009 & 0,859 & 0,017 \\
+    word BM25 & \textbf{0,656} & [0,630; 0,681] & \textbf{0,593} & \textbf{0,597} & 0,010 & \textbf{0,968} & 0,019 \\
+    word LSI  & 0,426 & [0,397; 0,454] & 0,380 & 0,391 & 0,009 & 0,841 & 0,017 \\
+    char VSM  & 0,460 & [0,432; 0,488] & 0,408 & 0,419 & 0,009 & 0,878 & 0,018 \\
+    char BM25 & 0,631 & [0,604; 0,656] & 0,569 & 0,573 & 0,010 & 0,952 & 0,019 \\
+    char LSI  & 0,454 & [0,426; 0,481] & 0,400 & 0,409 & 0,009 & 0,871 & 0,017 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \raggedright
+  \begin{itemize}
+    \item BM25 hơn VSM 0,17 -- 0,21 nDCG@10: văn bản luật dài ngắn rất khác nhau, chuẩn hóa độ dài và TF bão hòa có tác dụng
+    \item LSI luôn thấp hơn VSM một chút, khớp với validation
+    \item Word với char trên câu sạch: không cách nào hơn hẳn (hiệu word $-$ char: BM25 +0,026, VSM $-$0,011 không rõ, LSI $-$0,027)
+    \item MAP $\approx$ MRR, P $\approx$ 0,01: đúng như dự đoán khi mỗi câu chỉ có $\approx$ 1 đáp án
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả trên câu nhiễu: nDCG@10 và mức tụt}
+  \scriptsize
+  \centering
+  \begin{tabular}{@{}lccccccccc@{}}
+    \toprule
+    Hệ & Sạch & Bỏ dấu & Telex & Gõ sai & Phát âm & Viết tắt & Hỗn hợp 10\% & 20\% & 40\% \\
+    \midrule
+    word VSM  & 0,448 & 0,318 & 0,312 & 0,284 & 0,261 & 0,428 & 0,386 & 0,328 & 0,202 \\
+              &       & \textcolor{errred}{$-$29\%} & \textcolor{errred}{$-$30\%} & \textcolor{errred}{$-$37\%} & \textcolor{errred}{$-$42\%} & $-$5\% & $-$14\% & $-$27\% & \textcolor{errred}{$-$55\%} \\
+    word BM25 & 0,656 & 0,491 & 0,493 & 0,484 & 0,482 & 0,611 & 0,593 & 0,535 & 0,367 \\
+              &       & $-$25\% & $-$25\% & $-$26\% & $-$26\% & $-$7\% & $-$10\% & $-$19\% & \textcolor{errred}{$-$44\%} \\
+    word LSI  & 0,426 & 0,305 & 0,303 & 0,275 & 0,259 & 0,413 & 0,375 & 0,324 & 0,208 \\
+              &       & $-$28\% & $-$29\% & \textcolor{errred}{$-$36\%} & \textcolor{errred}{$-$39\%} & $-$3\% & $-$12\% & $-$24\% & \textcolor{errred}{$-$51\%} \\
+    \midrule
+    char VSM  & 0,460 & 0,401 & 0,410 & 0,420 & 0,390 & 0,411 & 0,428 & 0,400 & 0,348 \\
+              &       & $-$13\% & $-$11\% & $-$9\% & $-$15\% & $-$11\% & $-$7\% & $-$13\% & $-$24\% \\
+    char BM25 & 0,630 & 0,569 & 0,566 & 0,603 & 0,566 & 0,595 & 0,604 & 0,583 & 0,518 \\
+              &       & $-$10\% & $-$10\% & $-$4\% & $-$10\% & $-$6\% & $-$4\% & $-$8\% & $-$18\% \\
+    char LSI  & 0,454 & 0,388 & 0,402 & 0,407 & 0,382 & 0,402 & 0,421 & 0,389 & 0,339 \\
+              &       & $-$14\% & $-$11\% & $-$10\% & $-$16\% & $-$12\% & $-$7\% & $-$14\% & $-$25\% \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \small
+  \raggedright
+  \begin{itemize}
+    \item \textbf{RQ1}: lỗi nặng nhất với word là phát âm và gõ sai; viết tắt gần như vô hại với word
+    \item \textbf{RQ2}: char tụt 4 -- 16\% ở các bộ đơn, word tụt 25 -- 42\% (trừ viết tắt)
+    \item \textbf{RQ3}: BM25 tụt ít nhất theo \% ở hầu hết bộ nhiễu (trừ viết tắt với word); VSM và LSI gần như giống nhau. So sánh giữa mô hình chỉ là mô tả, chưa kiểm định
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{RQ4: chất lượng giảm theo mức lỗi}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=0.68\linewidth,
+            xlabel={tỉ lệ từ bị lỗi thực tế (\%)}, ylabel={nDCG@10 (test)},
+            xtick={0,10.7,20.7,40.4}, xticklabels={0,10,20,40}, ymin=0.15, ymax=0.7,
+            legend columns=3, legend style={font=\scriptsize, at={(0.5,-0.3)}, anchor=north},
+            tick label style={font=\scriptsize},
+            label style={font=\scriptsize}]
+          \addplot[mark=*, mDarkTeal, thick] coordinates {(0,0.656) (10.7,0.593) (20.7,0.535) (40.4,0.367)};
+          \addplot[mark=*, mDarkTeal, thick, dashed] coordinates {(0,0.630) (10.7,0.604) (20.7,0.583) (40.4,0.518)};
+          \addplot[mark=square*, mLightBrown, thick] coordinates {(0,0.448) (10.7,0.386) (20.7,0.328) (40.4,0.202)};
+          \addplot[mark=square*, mLightBrown, thick, dashed] coordinates {(0,0.460) (10.7,0.428) (20.7,0.400) (40.4,0.348)};
+          \addplot[mark=triangle*, gray, thick] coordinates {(0,0.426) (10.7,0.375) (20.7,0.324) (40.4,0.208)};
+          \addplot[mark=triangle*, gray, thick, dashed] coordinates {(0,0.454) (10.7,0.421) (20.7,0.389) (40.4,0.339)};
+          \legend{word BM25, char BM25, word VSM, char VSM, word LSI, char LSI}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \small
+      \begin{itemize}
+        \item Nét liền (word) dốc hơn nhiều so với nét đứt (char)
+        \item Từ 10\% lỗi trở lên, char BM25 đã vượt word BM25
+        \item Ở 40\%: word mất 44 -- 55\%, char mất 18 -- 25\%
+        \item Khoảng cách word -- char tăng theo mức lỗi (xem bảng hiệu kèm CI)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Word hay char bền hơn? Hiệu độ tụt kèm CI 95\%}
+  \scriptsize
+  \centering
+  Hiệu = tụt word $-$ tụt char (nDCG@10). \textbf{Dương}: char bền hơn; CI không chứa 0 thì khác biệt rõ ràng.\\[4pt]
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Bộ nhiễu & VSM & BM25 & LSI \\
+    \midrule
+    Bỏ dấu       & +0,072 [0,048; 0,096] & +0,104 [0,084; 0,125] & +0,055 [0,032; 0,079] \\
+    Telex        & +0,087 [0,064; 0,111] & +0,098 [0,077; 0,119] & +0,071 [0,048; 0,096] \\
+    Gõ sai       & +0,125 [0,101; 0,148] & +0,144 [0,124; 0,166] & +0,105 [0,080; 0,130] \\
+    Phát âm      & +0,118 [0,094; 0,140] & +0,110 [0,088; 0,130] & +0,096 [0,072; 0,119] \\
+    Viết tắt     & \textcolor{errred}{$-$0,028 [$-$0,044; $-$0,013]} & +0,010 [$-$0,004; 0,024] & \textcolor{errred}{$-$0,039 [$-$0,054; $-$0,024]} \\
+    Hỗn hợp 10\% & +0,032 [0,015; 0,048] & +0,038 [0,021; 0,054] & +0,019 [0,003; 0,034] \\
+    Hỗn hợp 20\% & +0,062 [0,040; 0,083] & +0,074 [0,055; 0,095] & +0,037 [0,015; 0,058] \\
+    Hỗn hợp 40\% & +0,135 [0,109; 0,162] & +0,177 [0,151; 0,202] & +0,104 [0,075; 0,132] \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \small
+  \raggedright
+  \begin{itemize}
+    \item 21 / 24 phép so: char bền hơn rõ ràng. Ngoại lệ duy nhất là \alert{viết tắt}
+    \item Lưu ý: 24 phép so cùng lúc, vài kết luận sát 0 có thể do ngẫu nhiên
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ca tốt: lỗi nặng làm word mất đáp án, char vẫn giữ}
+  \small
+  Quy tắc: word sạch trong top 10, word nhiễu ngoài top 10, char nhiễu trong top 10.
+  Ở hỗn hợp 40\%: \alert{155 / 788 câu} với BM25 (VSM 156, LSI 139).
+  \vspace{0.5em}
+
+  \textbf{Sạch:} Bảo vệ bí mật nhà nước ngành văn hóa, thể thao, du lịch trong thông tin liên lạc và thông tin đại chúng được quy định như thế nào?\\
+  \textbf{Lỗi:} \err{Baor} vệ bí \err{mât} \err{nhaf} \err{lước} ngành \err{van} hóa, thể thao, du lịch trong \err{thôbg} tin \err{niên} lạc và thông \err{tn} đại chúng \err{đc} \err{qđ} như thế \err{lào}?
+  \vspace{0.5em}
+
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Hệ & Sạch & Lỗi \\
+        \midrule
+        word BM25 & 1 & 20 \\
+        char BM25 & 1 & \alert{1} \\
+        word VSM  & 13 & -- \\
+        char VSM  & 5 & 96 \\
+        \bottomrule
+      \end{tabular}\\[2pt]
+      {\scriptsize ``--'': ngoài top 100}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item Word mất 10 term: \texttt{bảo\_vệ}, \texttt{bí\_mật}, \texttt{nhà\_nước}, \texttt{văn\_hóa}, \texttt{thông\_tin}, \dots
+        \item Char vẫn giữ phần lớn n-gram của \texttt{bí}, \texttt{ngành}, \texttt{hóa}, \texttt{thể thao}, \texttt{du lịch}, \texttt{đại chúng}
+        \item Cùng là char nhưng BM25 giữ hạng 1, còn VSM tụt xuống 96: cách đặt trọng số vẫn ảnh hưởng tới độ bền
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ca đặc biệt: viết tắt -- word bền bất thường}
+  \small
+  \textbf{Sạch:} Công an xã có thẩm quyền giải quyết khiếu nại đối với hành vi trái pháp luật liên quan đến thi hành án hình sự hay không?\\
+  \textbf{Viết tắt:} \err{ca} xã có thẩm quyền giải quyết khiếu nại \err{đv} hành vi trái pháp luật liên quan đến thi hành án hình sự hay \err{k}?\\
+  Hạng đáp án: word VSM 2 $\rightarrow$ 2, char VSM 4 $\rightarrow$ \alert{13}; char LSI 5 $\rightarrow$ \alert{18}.
+  \vspace{0.5em}
+
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        Bộ & n-gram char mất & term word mất & IDF TB term word mất \\
+        \midrule
+        Viết tắt & 19,9\% & \alert{19,4\%} & \alert{3,68} \\
+        Gõ sai   & 16,2\% & 30,3\% & 4,45 \\
+        Bỏ dấu   & 18,2\% & 28,2\% & 4,47 \\
+        Telex    & 18,1\% & 28,0\% & 4,42 \\
+        Phát âm  & 15,3\% & 27,5\% & 4,47 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{itemize}
+        \item Char mất n-gram ở mức bình thường (\texttt{ô tô} $\rightarrow$ \texttt{oto}: 0 / 4 n-gram chung)
+        \item Word mất \emph{ít} term nhất: viết tắt thay cả cụm nên chỉ mất đúng một từ ghép
+        \item Term bị mất là từ phổ biến, IDF thấp (\texttt{được}, \texttt{không}, \texttt{cơ\_quan}): mất chúng điểm ít đổi
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ca xấu trên câu sạch: tài liệu khác lên hạng 1}
+  \small
+  316 / 788 câu: word BM25 đưa tài liệu khác lên hạng 1, đáp án ở hạng 2 -- 10.
+  \vspace{0.5em}
+
+  \textbf{Câu hỏi:} Đi xe máy chuyển hướng không nhường quyền đi trước cho người đi bộ bị phạt bao nhiêu?
+  \begin{itemize}
+    \item Hạng 1: \textit{Điều 7. Xử phạt người điều khiển máy kéo, \alert{xe máy chuyên dùng}\dots}
+    \item Đáp án (hạng 2): \textit{Điều 6. Xử phạt người điều khiển xe mô tô, xe gắn máy (kể cả xe máy điện)\dots}
+    \item Sai thật: Điều 7 chứa term \texttt{xe\_máy} 9 lần (trong cụm ``xe máy chuyên dùng''), đáp án chỉ 4 lần vì luật gọi là ``xe mô tô, xe gắn máy''. Khớp đúng chữ nhưng sai nghĩa
+  \end{itemize}
+  \vspace{0.5em}
+  \textbf{Câu hỏi:} Đình chỉ hoạt động KCB do sai sót chuyên môn kỹ thuật trong quân đội được quy định như thế nào?
+  \begin{itemize}
+    \item Hạng 1: Thông tư 35/2013/TT-BYT, Điều 6 (đình chỉ do sai sót chuyên môn, quy định chung)
+    \item Đáp án (hạng 2): Nghị định 50/2019/NĐ-CP, Điều 28 (trong quân đội)
+    \item Tài liệu hạng 1 có thể cũng trả lời được: dấu hiệu \alert{đáp án bị thiếu}, điểm thật có thể cao hơn
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ca xấu: cả 6 hệ đều thất bại}
+  \small
+  62 / 788 câu sạch không hệ nào đưa đáp án vào top 10; 9 câu không vào cả top 100.
+  \vspace{0.5em}
+
+  \textbf{Lệch từ vựng:} ``Hồ sơ thành lập quán \alert{karaoke} bao gồm những gì?''
+  \begin{itemize}
+    \item Đáp án: Nghị định 54/2019/NĐ-CP, Điều 10 ``Hồ sơ đề nghị cấp Giấy phép đủ điều kiện kinh doanh''
+    \item Điều luật đáp án không chứa chữ ``karaoke'': không mô hình từ vựng nào khớp được
+  \end{itemize}
+  \textbf{Đáp án quá dài:} ``Năm 2020, mức phạt cho hành vi quẹt \alert{chân chống} xuống đường\dots?''
+  \begin{itemize}
+    \item Đáp án có cụm ``chân chống'' nhưng dài 12.417 ký tự, liệt kê hàng chục hành vi: phần khớp bị loãng
+  \end{itemize}
+  \vspace{0.5em}
+  \textbf{LSI so với VSM} (word, câu sạch): LSI xếp đáp án thấp hơn VSM ở 28\% câu, cao hơn ở 21\%;
+  ở các câu thua, trung vị tụt 6 hạng. LSI thua vì tụt vừa phải ở nhiều câu, không phải hỏng nặng ở vài câu.
+\end{frame}
+
+\begin{frame}{Cranfield: kiểm chứng trên bộ chuẩn}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}
+        \item 1.400 tài liệu khí động học, 225 câu hỏi, 1.612 cặp đúng: \alert{7,2 đáp án / câu}~[10]
+        \item Chỉ thay bước tách từ: tiếng Anh tách theo khoảng trắng, bỏ stopword, \textbf{Porter stemming}~[9]
+          (\texttt{flows}, \texttt{flowing} $\rightarrow$ \texttt{flow})
+        \item Char n-gram, chỉ mục, mô hình, độ đo: dùng lại nguyên
+        \item Không có validation riêng: tham số chốt trước (BM25 1,2 / 0,75; LSI 200 chiều)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        Hệ & MAP & P & R & F1 \\
+        \midrule
+        word VSM  & 0,286 & 0,051 & 0,748 & 0,092 \\
+        word BM25 & 0,301 & 0,050 & 0,743 & 0,091 \\
+        word LSI  & \textbf{0,314} & 0,052 & 0,778 & 0,095 \\
+        char VSM  & 0,270 & 0,049 & 0,736 & 0,090 \\
+        char BM25 & 0,265 & 0,047 & 0,701 & 0,085 \\
+        char LSI  & 0,295 & 0,051 & 0,756 & 0,093 \\
+        \midrule
+        word VSM, không stemming  & 0,263 & 0,048 & 0,705 & 0,088 \\
+        word BM25, không stemming & 0,269 & 0,048 & 0,709 & 0,088 \\
+        word LSI, không stemming  & 0,293 & 0,051 & 0,756 & 0,094 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vfill
+  \begin{itemize}
+    \item Stemming tăng MAP phía word 0,02 -- 0,03; P $\approx$ 0,05 vì chỉ $\approx$ 7 tài liệu đúng trong 100 tài liệu trả về
+    \item CI 95\%: LSI hơn VSM rõ ràng (word +0,028); BM25 chỉ nhỉnh VSM (+0,015); LSI và BM25 không phân biệt được
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Vì sao thứ hạng mô hình khác giữa hai ngữ liệu?}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        & Zalo Legal & Cranfield \\
+        \midrule
+        Độ dài TB (term)          & 189  & 85 \\
+        Độ lệch chuẩn / TB        & 1,87 & 0,53 \\
+        Dài nhất / trung vị       & 342 lần & 5 lần \\
+        Ô có TF $\ge 3$           & 24,4\% & 9,8\% \\
+        \midrule
+        BM25 $-$ VSM (word)       & +0,21 nDCG@10 & +0,015 MAP \\
+        LSI $-$ VSM (word)        & $-$0,022 nDCG@10 & +0,028 MAP \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}
+        \item Văn bản luật dài ngắn rất chênh và lặp từ nhiều: đúng hai thứ BM25 xử lý (chuẩn hóa độ dài, TF bão hòa)
+        \item Tóm tắt Cranfield ngắn, đều nhau: BM25 gần như không có lợi thế
+        \item LSI có lợi trên Cranfield (kho nhỏ, chuyên ngành hẹp) nhưng không có lợi trên Zalo: đây là giả thuyết, chưa kiểm chứng
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \alert{Kết luận:} thứ hạng giữa các mô hình phụ thuộc ngữ liệu. Vì vậy đề tài chỉ kết luận về \emph{độ bền}
+  trên Zalo Legal, không kết luận mô hình nào tốt nhất nói chung.
+\end{frame}

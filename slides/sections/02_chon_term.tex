@@ -1,0 +1,110 @@
+\section{Chọn term}
+
+\begin{frame}{Tiền xử lý chung trước khi tách term}
+  Áp dụng \alert{y hệt} cho tài liệu và câu hỏi (nếu khác nhau thì term không khớp được):
+  \begin{enumerate}
+    \item \textbf{Chuẩn hóa Unicode NFC}: chữ ``ệ'' có thể lưu thành 1 ký tự hoặc ``e'' + 2 dấu ghép.
+      Nhìn giống nhau nhưng khác byte, nên phải đưa về một dạng
+    \item \textbf{Chữ thường}: \texttt{Tòa} và \texttt{tòa} là một term
+    \item \textbf{Gộp khoảng trắng} thừa
+    \item Tài liệu: ghép tiêu đề và nội dung điều luật
+  \end{enumerate}
+  \vfill
+  Giữ nguyên dấu tiếng Việt, chữ số và dấu câu: dấu phân biệt nghĩa (\texttt{phạt} / \texttt{phát}),
+  số hiệu văn bản (\texttt{100/2019/nđ-cp}) là thông tin quan trọng.
+\end{frame}
+
+\begin{frame}{Cách 1 -- Term là \emph{từ}: tách bằng PyVi}
+  \begin{itemize}
+    \item Khoảng trắng tiếng Việt ngăn cách \emph{âm tiết}, không phải \emph{từ}: một từ có thể gồm nhiều âm tiết
+      \begin{itemize}
+        \item tách theo khoảng trắng: \texttt{xe ô tô} $\rightarrow$ [\texttt{xe}, \texttt{ô}, \texttt{tô}] (``tô'' còn là cái tô)
+        \item tách bằng PyVi~[14]: \texttt{xe ô tô} $\rightarrow$ [\texttt{xe}, \texttt{ô\_tô}]
+      \end{itemize}
+    \item Bỏ 5 stopword rất phổ biến: \texttt{và}, \texttt{là}, \texttt{của}, \texttt{các}, \texttt{những}; bỏ token chỉ có dấu câu
+    \item Giữ danh sách stopword ngắn: các từ như ``không'', ``được'' có thể mang nghĩa trong câu hỏi pháp luật
+  \end{itemize}
+  \vfill
+  \textbf{Ví dụ thật} (câu test \texttt{22ce1b25\dots}):\\[2pt]
+  \texttt{Lô hàng đóng gói sẵn là gì?} $\rightarrow$ [\texttt{lô}, \texttt{hàng}, \texttt{đóng\_gói}, \texttt{sẵn}, \texttt{gì}]
+\end{frame}
+
+\begin{frame}{Cách 2 -- Term là \emph{chuỗi ký tự}: char n-gram 3--5}
+  \begin{itemize}
+    \item Mỗi âm tiết được đệm khoảng trắng hai đầu rồi cắt mọi chuỗi con dài 3, 4, 5 ký tự
+      \begin{itemize}
+        \item \texttt{phạt} $\rightarrow$ \texttt{\textvisiblespace ph}, \texttt{phạ}, \texttt{hạt}, \texttt{ạt\textvisiblespace},
+              \texttt{\textvisiblespace phạ}, \texttt{phạt}, \texttt{hạt\textvisiblespace}, \texttt{\textvisiblespace phạt}, \texttt{phạt\textvisiblespace}
+        \item khoảng trắng đệm đánh dấu đầu và cuối âm tiết
+      \end{itemize}
+    \item Không cần công cụ tách từ, dùng được cho mọi ngôn ngữ~[8]
+    \item Lý do chọn: một lỗi gõ chỉ làm hỏng vài n-gram, phần còn lại vẫn khớp với tài liệu
+  \end{itemize}
+  \vfill
+  \small
+  \begin{tabular}{@{}lllc@{}}
+    \toprule
+    Đúng $\rightarrow$ lỗi & Term word & & n-gram còn chung \\
+    \midrule
+    \texttt{quyền} $\rightarrow$ \texttt{qquyền}     & \texttt{quyền} $\rightarrow$ \texttt{qquyền}   & mất & 9 / 12 \\
+    \texttt{hình sự} $\rightarrow$ \texttt{hình xự}  & \texttt{hình\_sự} $\rightarrow$ \texttt{hình}, \texttt{xự} & mất & 9 / 12 \\
+    \texttt{xét xử} $\rightarrow$ \texttt{xétxử}    & \texttt{xét\_xử} $\rightarrow$ \texttt{xétxử}  & mất & 4 / 9 \\
+    \texttt{ô tô} $\rightarrow$ \texttt{oto}         & \texttt{ô\_tô} $\rightarrow$ \texttt{oto}      & mất & \alert{0 / 4} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Chọn term vào vocabulary: lọc theo DF}
+  Vocabulary chỉ lấy từ \alert{corpus} (không nhìn câu hỏi), giữ term có $2 \le \mathrm{DF} \le 0{,}95N$:
+  \begin{itemize}
+    \item $\mathrm{DF} = 1$: thường là lỗi gõ, mã hiếm trong văn bản; gần như không bao giờ khớp câu hỏi
+      mà làm vocabulary phình to
+    \item $\mathrm{DF} > 0{,}95N$: có mặt ở gần mọi tài liệu, không phân biệt được tài liệu (IDF $\approx$ 0)
+    \item Term của câu hỏi không có trong vocabulary thì bị bỏ, kể cả term bị lỗi gõ
+  \end{itemize}
+  \vfill
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \small
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        & Word & Char \\
+        \midrule
+        Số term giữ lại & 16.498 & 111.181 \\
+        Term / tài liệu (TB) & 77,4 & 727,5 \\
+        Kích thước chỉ mục & 38 MB & 358 MB \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \small
+      Câu ``Lô hàng đóng gói sẵn là gì?'':
+      \begin{itemize}
+        \item word: 5 term, cả 5 có trong vocabulary
+        \item char: 42 n-gram, 41 khác nhau, 35 có trong vocabulary
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{So sánh hai cách chọn term}
+  \small
+  \begin{tabular}{@{}p{0.2\textwidth}p{0.36\textwidth}p{0.36\textwidth}@{}}
+    \toprule
+    & Word (PyVi) & Char n-gram 3--5 \\
+    \midrule
+    Đơn vị nghĩa & Từ ghép, đúng cách viết văn bản luật & Mảnh ký tự, không có nghĩa riêng \\
+    Lỗi gõ & Sai 1 ký tự là mất cả term & Chỉ mất vài n-gram \\
+    Phụ thuộc & Công cụ tách từ; lỗi dính từ làm tách sai & Không cần công cụ \\
+    Chi phí & 77 term / tài liệu & 728 term / tài liệu (gấp $\approx$ 9 lần) \\
+    Rủi ro & Ít khớp nhầm & Khớp nhầm mảnh ngắn giữa các từ khác nghĩa \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Câu sạch: không cách nào hơn hẳn (BM25 word hơn; LSI char hơn; VSM không phân biệt được)
+    \item Câu có lỗi: char tụt ít hơn word rõ rệt, trừ viết tắt (xem phần 5)
+    \item Điểm cần lưu ý: \texttt{gì} chỉ có DF = 69 nên IDF rất cao, dù không mang nội dung.
+      Có thể mở rộng stopword cho các từ hỏi
+  \end{itemize}
+\end{frame}
