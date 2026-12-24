@@ -15,13 +15,13 @@ nên P <= 0,01 và MAP gần bằng MRR; P, F1, MAP có ý nghĩa hơn trên Cra
   tụt     = điểm sạch - điểm nhiễu;  tụt % = tụt / điểm sạch x 100
   CI 95%  bootstrap: bốc lại ngẫu nhiên 788 câu (có lặp) 2.000 lần, lấy phân vị 2,5% và 97,5%.
           Mọi mô hình và bộ query dùng chung các lần bốc, nên so sánh luôn theo cặp câu.
-  word vs char: hiệu (tụt của word - tụt của char) cùng mô hình, cùng bộ nhiễu, kèm CI.
-          > 0 và CI không chứa 0 nghĩa là char tụt ít hơn word một cách rõ ràng.
+  A vs B (word-char, word-syllable, syllable-char): hiệu (tụt của A - tụt của B) cùng mô hình,
+          cùng bộ nhiễu, kèm CI. > 0 và CI không chứa 0 nghĩa là B tụt ít hơn A một cách rõ ràng.
 
 Vào:  out/04_rankings/<mô hình>/<bộ query>.jsonl, data/zalo_legal/qrels_test.tsv
 Ra:   out/05_per_query.csv      điểm từng câu của từng mô hình và bộ query
       out/05_results.csv        điểm trung bình, CI, độ tụt
-      out/05_word_vs_char.csv   so độ tụt giữa word và char
+      out/05_word_vs_char.csv, 05_word_vs_syllable.csv, 05_syllable_vs_char.csv   so độ tụt theo cặp
 """
 import csv
 import json
@@ -34,7 +34,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 RANKINGS = ROOT / "out/04_rankings"
 METRICS = ["MRR@10", "nDCG@10", "R", "MAP", "P", "F1"]  # nDCG@10 phải ở vị trí 1: 04 và main() dùng
-MODELS = [f"{kind}_{model}" for kind in ("word", "char") for model in ("vsm", "bm25", "lsi")]
+MODELS = [f"{kind}_{model}" for kind in ("word", "syllable", "char") for model in ("vsm", "bm25", "lsi")]
+PAIRS = [("word", "char"), ("word", "syllable"), ("syllable", "char")]
 SETS = ["queries_clean"] + [f"v2_{name}" for name in (
     "no_diacritics", "telex", "typo", "phonetic", "abbrev", "mixed_low", "mixed_medium", "mixed_high")]
 B, SEED = 2000, 42
@@ -104,23 +105,26 @@ def main():
     write_csv("05_results.csv", ["model", "queries", *METRICS, "nDCG_lo", "nDCG_hi",
                                  "drop", "drop_lo", "drop_hi", "drop_%", "drop_%_lo", "drop_%_hi"], results)
 
-    contrasts = []
-    for model in ("vsm", "bm25", "lsi"):
-        for name in SETS[1:]:
-            drops = [ndcg[f"{kind}_{model}", SETS[0]] - ndcg[f"{kind}_{model}", name] for kind in ("word", "char")]
-            diff = drops[0] - drops[1]
-            contrasts.append([model, name, drops[0].mean(), drops[1].mean(), diff.mean(), *ci(boot(diff))])
-    write_csv("05_word_vs_char.csv", ["model", "queries", "drop_word", "drop_char", "diff", "diff_lo", "diff_hi"],
-              contrasts)
+    contrasts = {}
+    for a, b in PAIRS:
+        rows = contrasts[a, b] = []
+        for model in ("vsm", "bm25", "lsi"):
+            for name in SETS[1:]:
+                drops = [ndcg[f"{kind}_{model}", SETS[0]] - ndcg[f"{kind}_{model}", name] for kind in (a, b)]
+                diff = drops[0] - drops[1]
+                rows.append([model, name, drops[0].mean(), drops[1].mean(), diff.mean(), *ci(boot(diff))])
+        write_csv(f"05_{a}_vs_{b}.csv", ["model", "queries", f"drop_{a}", f"drop_{b}", "diff", "diff_lo", "diff_hi"],
+                  rows)
 
     print(f"{'model':<11}{'queries':<17}" + "".join(f"{m:>8}" for m in METRICS) + f"{'tụt':>8}{'tụt %':>8}   CI tụt")
     for model, name, *values in results:
         metrics, (drop, dlo, dhi, pct) = values[:len(METRICS)], values[len(METRICS) + 2:len(METRICS) + 6]
         print(f"{model:<11}{name:<17}" + "".join(f"{v:>8.4f}" for v in metrics)
               + f"{drop:>8.4f}{pct:>7.1f}%   [{dlo:.3f}, {dhi:.3f}]")
-    print(f"\n{'model':<6}{'queries':<17}{'tụt word':>9}{'tụt char':>9}{'hiệu':>8}   CI hiệu")
-    for model, name, dw, dc, diff, lo, hi in contrasts:
-        print(f"{model:<6}{name:<17}{dw:>9.4f}{dc:>9.4f}{diff:>8.4f}   [{lo:.3f}, {hi:.3f}]")
+    for (a, b), rows in contrasts.items():
+        print(f"\n{'model':<6}{'queries':<17}{'tụt ' + a:>14}{'tụt ' + b:>14}{'hiệu':>8}   CI hiệu")
+        for model, name, da, db, diff, lo, hi in rows:
+            print(f"{model:<6}{name:<17}{da:>14.4f}{db:>14.4f}{diff:>8.4f}   [{lo:.3f}, {hi:.3f}]")
 
 
 if __name__ == "__main__":

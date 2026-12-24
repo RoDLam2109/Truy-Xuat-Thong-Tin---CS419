@@ -1,9 +1,9 @@
 """
 03 - Lập chỉ mục: đổi corpus thành ma trận (hàng = tài liệu, cột = term).
 
-Vào:  out/01_normalized/corpus.jsonl (nhánh char), out/02_terms/corpus.jsonl (nhánh word)
-      out/02_terms/vocab_{word,char}.json
-Ra:   out/03_index/{word,char}/
+Vào:  out/01_normalized/corpus.jsonl (nhánh char), out/02_terms/corpus.jsonl (nhánh word, syllable)
+      out/02_terms/vocab_{word,syllable,char}.json
+Ra:   out/03_index/{word,syllable,char}/
         counts.npz    TF(t, d): số lần term t xuất hiện trong tài liệu d  -> BM25
         tfidf.npz     TF x IDF, mỗi hàng chuẩn hóa về độ dài 1            -> VSM, LSI
         idf.npy       IDF(t) = ln((1 + N) / (1 + DF(t))) + 1, dùng lại cho query
@@ -19,7 +19,9 @@ import numpy as np
 from scipy import sparse
 from sklearn.feature_extraction.text import TfidfTransformer
 
-char_terms = importlib.import_module("02_terms").char_terms
+terms_step = importlib.import_module("02_terms")
+char_terms = terms_step.char_terms
+KINDS = ("word", "syllable", "char")  # các cách tách term được lập chỉ mục
 
 ROOT = Path(__file__).resolve().parents[1]
 NORMALIZED = ROOT / "out/01_normalized"
@@ -35,11 +37,11 @@ def load_vocab(kind):
 
 def load_terms(kind, name):
     """Sinh lần lượt (id, các term) của từng dòng trong file `name`."""
-    path = (TERMS if kind == "word" else NORMALIZED) / name
+    path = (NORMALIZED if kind == "char" else TERMS) / name
     with path.open(encoding="utf-8") as f:
         for line in f:
             row = json.loads(line)
-            yield row["id"], row["words"] if kind == "word" else char_terms(row["text"])
+            yield row["id"], char_terms(row["text"]) if kind == "char" else row[terms_step.FIELDS[kind]]
 
 
 def count_matrix(docs, vocab):
@@ -58,7 +60,7 @@ def count_matrix(docs, vocab):
 
 
 def main():
-    for kind in ("word", "char"):
+    for kind in KINDS:
         ids = []
 
         def docs():

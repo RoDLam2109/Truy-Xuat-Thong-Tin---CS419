@@ -29,12 +29,12 @@ uv run python src/07_cases.py         # ví dụ và ca tốt / ca xấu cho bá
 |---|---|---|
 | 00 | Chuẩn bị dữ liệu và sinh nhiễu, xem [data/](data/README.md) | `data/zalo_legal/` |
 | 01 | Chuẩn hóa: NFC, chữ thường, gộp khoảng trắng | `out/01_normalized/` |
-| 02 | Tách term: từ (PyVi, bỏ 5 stopword) và char n-gram 3–5; vocabulary lọc 2 ≤ DF ≤ 0,95N trên corpus | `out/02_terms/` |
+| 02 | Tách term: từ (PyVi, bỏ 5 stopword), tiếng, từ (VnCoreNLP, cần Java) và char n-gram 3–5; bước 03–05 dùng PyVi, tiếng và char (VnCoreNLP so riêng ở [experiment/](experiment/README.md)); vocabulary lọc 2 ≤ DF ≤ 0,95N trên corpus | `out/02_terms/` |
 | 03 | Lập chỉ mục: TF (cho BM25), TF-IDF chuẩn hóa (cho VSM, LSI), IDF | `out/03_index/` |
-| 04 | Chọn hyperparameter BM25 (k1, b) và LSI (số chiều) chỉ trên validation sạch, rồi xếp hạng test sạch và 8 bộ nhiễu bằng 6 mô hình (word/char × VSM/BM25/LSI) | `out/04_tune/`, `out/04_rankings/` |
-| 05 | Chấm test một lần: MRR@10, nDCG@10, MAP, P, R, F1; độ tụt khi nhiễu và so word với char, kèm CI 95% bootstrap | `out/05_*.csv` |
+| 04 | Chọn hyperparameter BM25 (k1, b) và LSI (số chiều) chỉ trên validation sạch, rồi xếp hạng test sạch và 8 bộ nhiễu bằng 9 mô hình (word/tiếng/char × VSM/BM25/LSI). Nhánh tiếng được thêm sau khi đã xem điểm test của word và char | `out/04_tune/`, `out/04_rankings/` |
+| 05 | Chấm test một lần: MRR@10, nDCG@10, MAP, P, R, F1; độ tụt khi nhiễu và so từng cặp word/char, word/tiếng, tiếng/char, kèm CI 95% bootstrap | `out/05_*.csv` |
 | 06 | Kiểm chứng trên Cranfield (tiếng Anh, câu hỏi sạch): word tách theo khoảng trắng + Porter stemming, char như trên; tham số mặc định chốt trước | `out/06_cranfield/` |
-| 07 | Trích ví dụ thật (tách term, điểm BM25/VSM từng term, danh sách thẻ) và ca tốt / ca xấu theo quy tắc cố định | `out/07_cases.md` |
+| 07 | Trích ví dụ thật (tách term, điểm BM25/VSM từng term, danh sách thẻ) và ca tốt / ca xấu theo quy tắc cố định (chỉ word và char) | `out/07_cases.md` |
 
 Bước 04 chậm vì phải thử cả lưới tham số, chủ yếu là SVD của LSI trên char; chỉ chạy lại khi đổi dữ liệu, term hoặc lưới. Muốn đổi cách chấm điểm thì chỉ cần chạy lại 05 (vài giây).
 
