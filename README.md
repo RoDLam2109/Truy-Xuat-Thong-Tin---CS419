@@ -7,6 +7,7 @@
 | [data/](data/README.md) | Dữ liệu Zalo Legal, bộ nhiễu **NoiseV2**, Cranfield |
 | `src/` | Pipeline hiện tại, chạy theo thứ tự số bên dưới |
 | `out/` | Kết quả do `src/` sinh ra, không có trên Git |
+| [results/](results/README.md) | Bản chép kết quả đã chạy, để xem mà không cần chạy lại |
 | [docs/report_plan.md](docs/report_plan.md) | Chuẩn bị slide và báo cáo: đối chiếu yêu cầu của đề với số liệu |
 | [old/](old/README.md) | Toàn bộ code, cấu hình, tài liệu và kết quả trước đây, giữ nguyên nội dung |
 
