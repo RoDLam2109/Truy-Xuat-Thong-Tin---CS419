@@ -10,15 +10,15 @@ Chúng chỉ khác nhau ở con số đặt trong vector tài liệu d và vecto
   LSI      TF-IDF nén còn k chiều bằng SVD, độ dài 1  nén bằng đúng SVD đó, độ dài 1
 
 Chọn hyperparameter: chỉ dùng queries_val.jsonl và qrels_val.tsv, không nhìn câu nhiễu hay test.
-  BM25 thử mọi cặp k1 x b, LSI thử từng số chiều; word và char chọn riêng, lấy nDCG@10 cao nhất.
+  BM25 thử mọi cặp k1 x b, LSI thử từng số chiều; mỗi cách tách term chọn riêng, lấy nDCG@10 cao nhất.
   LSI: số chiều lớn hơn chỉ được chọn nếu nDCG@10 tăng hơn MIN_GAIN, vì tốn thời gian tính hơn.
   VSM không có hyperparameter.
 
-Vào:  out/03_index/, query đã tách ở out/01_normalized (char) và out/02_terms (word),
+Vào:  out/03_index/, query đã tách ở out/01_normalized (char) và out/02_terms (word, syllable),
       data/zalo_legal/qrels_val.tsv
-Ra:   out/04_tune/{word,char}_{bm25,lsi}.csv   điểm validation của từng giá trị thử
+Ra:   out/04_tune/{word,syllable,char}_{bm25,lsi}.csv   điểm validation của từng giá trị thử
       out/04_tune/best.json                     hyperparameter được chọn
-      out/04_rankings/{word,char}_{vsm,bm25,lsi}/<bộ query>.jsonl   test sạch và 8 bộ nhiễu
+      out/04_rankings/{word,syllable,char}_{vsm,bm25,lsi}/<bộ query>.jsonl   test sạch và 8 bộ nhiễu
       mỗi dòng {"id": query, "docs": [tối đa 100 tài liệu, điểm cao đứng trước]}
 """
 import csv
@@ -140,7 +140,7 @@ def main():
     id_order = np.argsort(np.argsort(doc_ids))
     (OUT / "04_tune").mkdir(parents=True, exist_ok=True)
     chosen = {}
-    for kind in ("word", "char"):
+    for kind in index.KINDS:
         idx, vocab = load_index(kind), index.load_vocab(kind)
         models, chosen[kind] = tune(kind, idx, vocab, doc_ids, id_order)
         models["vsm"] = build("vsm", idx)

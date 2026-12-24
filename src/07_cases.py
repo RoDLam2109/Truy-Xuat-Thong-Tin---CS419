@@ -25,6 +25,8 @@ ROOT = index.ROOT
 DATA = ROOT / "data/zalo_legal"
 SHOW = 3  # số ví dụ in ra cho mỗi quy tắc
 CLEAN = "queries_clean"
+# ví dụ và ca của báo cáo so word với char; nhánh syllable xem ở bảng của bước 05
+MODELS = [m for m in evaluate.MODELS if not m.startswith("syllable")]
 
 
 def jsonl(path):
@@ -40,7 +42,7 @@ def load():
         texts[name] = jsonl(DATA / f"NoiseV2/test/{name}.jsonl")
         words[name] = jsonl(index.TERMS / f"NoiseV2/test/{name}.jsonl")
     ranks = {}
-    for model in evaluate.MODELS:
+    for model in MODELS:
         for name in evaluate.SETS:
             for qid, row in jsonl(models.OUT / "04_rankings" / model / f"{name}.jsonl").items():
                 ranks[model, name, qid] = next((i for i, d in enumerate(row["docs"], 1) if d in qrels[qid]), None)
@@ -58,7 +60,7 @@ def fmt(rank):
 
 def rank_table(ranks, qid, sets):
     lines = ["| mô hình | " + " | ".join(sets) + " |", "|---" * (len(sets) + 1) + "|"]
-    for model in evaluate.MODELS:
+    for model in MODELS:
         lines.append(f"| {model} | " + " | ".join(fmt(ranks[model, s, qid]) for s in sets) + " |")
     return lines
 
@@ -219,8 +221,8 @@ def cases(out, qids, texts, words, ranks, qrels, corpus):
                 *(f"- đáp án: {doc_text(corpus, a)}" for a in sorted(qrels[q])), ""]
 
     # B4: mọi mô hình đều thất bại
-    fail10 = [q for q in qids if not any(top(ranks[m, CLEAN, q], 10) for m in evaluate.MODELS)]
-    fail100 = [q for q in fail10 if all(ranks[m, CLEAN, q] is None for m in evaluate.MODELS)]
+    fail10 = [q for q in qids if not any(top(ranks[m, CLEAN, q], 10) for m in MODELS)]
+    fail100 = [q for q in fail10 if all(ranks[m, CLEAN, q] is None for m in MODELS)]
     out += ["### B4. Câu sạch mà cả 6 mô hình đều thất bại", "",
             f"Không mô hình nào đưa đáp án vào top 10: {len(fail10)} câu; không vào cả top 100: {len(fail100)} câu.", ""]
     for q in sorted(fail100 or fail10)[:SHOW]:
@@ -239,7 +241,7 @@ def cases(out, qids, texts, words, ranks, qrels, corpus):
     out.append("")
 
     # B6: bền với nhiễu nặng
-    rule6 = [q for q in qids if all(ranks[m, s, q] == 1 for m in evaluate.MODELS for s in (CLEAN, "v2_mixed_high"))]
+    rule6 = [q for q in qids if all(ranks[m, s, q] == 1 for m in MODELS for s in (CLEAN, "v2_mixed_high"))]
     out += ["### B6. Ca tốt: cả 6 mô hình xếp đáp án hạng 1 ở câu sạch lẫn nhiễu nặng (v2_mixed_high)", "",
             f"{len(rule6)} / {len(qids)} câu.", ""]
     for q in sorted(rule6)[:SHOW]:
@@ -251,7 +253,7 @@ def main():
     qids = sorted(qrels)
     corpus = jsonl(DATA / "corpus.jsonl")
     out = ["# Ví dụ và ca tốt / ca xấu (tự sinh bởi src/07_cases.py)", ""]
-    all_first = [q for q in qids if all(ranks[m, CLEAN, q] == 1 for m in evaluate.MODELS)]
+    all_first = [q for q in qids if all(ranks[m, CLEAN, q] == 1 for m in MODELS)]
     example = min(all_first, key=lambda q: (len(texts[CLEAN][q]["text"].split()), q))
     examples(out, example, texts, words, qrels, ranks)
     cases(out, qids, texts, words, ranks, qrels, corpus)

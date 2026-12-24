@@ -1,0 +1,38 @@
+{
+  "tach_tu": {
+    "pyvi": {
+      "term_truoc_loc": 26143,
+      "term_giu_lai": 16498,
+      "term_moi_tai_lieu": 191.28434676434676,
+      "giay_tach_2000_tai_lieu": 4.373962640762329
+    },
+    "vncorenlp": {
+      "term_truoc_loc": 30490,
+      "term_giu_lai": 17574,
+      "term_moi_tai_lieu": 188.95868131868133,
+      "giay_tach_2000_tai_lieu": 6.602077960968018
+    },
+    "ti_le_tai_lieu_tach_giong_het": 0.1434106634106634,
+    "ti_le_cau_test_tach_giong_het": 0.4467005076142132
+  },
+  "tham_so": {
+    "pyvi": {
+      "bm25": {
+        "k1": 0.9,
+        "b": 0.75
+      },
+      "lsi": {
+        "dim": 2048
+      }
+    },
+    "vncorenlp": {
+      "bm25": {
+        "k1": 0.6,
+        "b": 0.75
+      },
+      "lsi": {
+        "dim": 2048
+      }
+    }
+  }
+}
