@@ -29,7 +29,24 @@
   \texttt{Lô hàng đóng gói sẵn là gì?} $\rightarrow$ [\texttt{lô}, \texttt{hàng}, \texttt{đóng\_gói}, \texttt{sẵn}, \texttt{gì}]
 \end{frame}
 
-\begin{frame}{Cách 2 -- Term là \emph{chuỗi ký tự}: char n-gram 3--5}
+\begin{frame}{Cách 2 -- Term là \emph{tiếng}}
+  \begin{itemize}
+    \item Chữ thường, tách theo khoảng trắng \textbf{và dấu câu}, bỏ dấu câu; không cần công cụ tách từ
+      \begin{itemize}
+        \item \texttt{xe ô tô} $\rightarrow$ [\texttt{xe}, \texttt{ô}, \texttt{tô}]
+        \item \texttt{100/2019/nđ-cp} $\rightarrow$ [\texttt{100}, \texttt{2019}, \texttt{nđ}, \texttt{cp}]
+      \end{itemize}
+    \item Bỏ cùng 5 stopword như nhánh từ, lọc DF như nhau, để so sánh công bằng
+    \item Lý do chọn: một tiếng bị lỗi chỉ mất đúng tiếng đó, không kéo theo cả từ ghép
+      (\texttt{hình sự} $\rightarrow$ \texttt{hình xự} vẫn khớp \texttt{hình})
+    \item Hạn chế: mất nghĩa của từ ghép, \texttt{tô} trong \texttt{ô tô} trùng với cái \texttt{tô}
+  \end{itemize}
+  \vfill
+  \textbf{Ví dụ thật}: \texttt{Lô hàng đóng gói sẵn là gì?} $\rightarrow$
+  [\texttt{lô}, \texttt{hàng}, \texttt{đóng}, \texttt{gói}, \texttt{sẵn}, \texttt{gì}]
+\end{frame}
+
+\begin{frame}{Cách 3 -- Term là \emph{chuỗi ký tự}: char n-gram 3--5}
   \begin{itemize}
     \item Mỗi âm tiết được đệm khoảng trắng hai đầu rồi cắt mọi chuỗi con dài 3, 4, 5 ký tự
       \begin{itemize}
@@ -64,47 +81,49 @@
   \end{itemize}
   \vfill
   \begin{columns}[T]
-    \begin{column}{0.45\textwidth}
-      \small
-      \begin{tabular}{@{}lrr@{}}
+    \begin{column}{0.58\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lrrr@{}}
         \toprule
-        & Word & Char \\
+        & Word & Tiếng & Char \\
         \midrule
-        Số term giữ lại & 16.498 & 111.181 \\
-        Term / tài liệu (TB) & 77,4 & 727,5 \\
-        Kích thước chỉ mục & 38 MB & 358 MB \\
+        Term trước lọc & 26.143 & 11.608 & 195.945 \\
+        Term giữ lại & 16.498 & 6.975 & 111.181 \\
+        Tỉ lệ giữ & 63,1\% & 60,1\% & 56,7\% \\
+        Term khác nhau / tài liệu & 77,4 & 100,5 & 727,5 \\
+        Ma trận TF & 38 MB & 50 MB & 358 MB \\
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{0.5\textwidth}
-      \small
+    \begin{column}{0.39\textwidth}
+      \footnotesize
       Câu ``Lô hàng đóng gói sẵn là gì?'':
       \begin{itemize}
         \item word: 5 term, cả 5 có trong vocabulary
+        \item tiếng: 6 term, cả 6 có trong vocabulary
         \item char: 42 n-gram, 41 khác nhau, 35 có trong vocabulary
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{So sánh hai cách chọn term}
-  \small
-  \begin{tabular}{@{}p{0.2\textwidth}p{0.36\textwidth}p{0.36\textwidth}@{}}
+\begin{frame}{So sánh ba cách chọn term}
+  \footnotesize
+  \begin{tabular}{@{}p{0.14\textwidth}p{0.25\textwidth}p{0.25\textwidth}p{0.25\textwidth}@{}}
     \toprule
-    & Word (PyVi) & Char n-gram 3--5 \\
+    & Word (PyVi) & Tiếng & Char n-gram 3--5 \\
     \midrule
-    Đơn vị nghĩa & Từ ghép, đúng cách viết văn bản luật & Mảnh ký tự, không có nghĩa riêng \\
-    Lỗi gõ & Sai 1 ký tự là mất cả term & Chỉ mất vài n-gram \\
-    Phụ thuộc & Công cụ tách từ; lỗi dính từ làm tách sai & Không cần công cụ \\
-    Chi phí & 77 term / tài liệu & 728 term / tài liệu (gấp $\approx$ 9 lần) \\
-    Rủi ro & Ít khớp nhầm & Khớp nhầm mảnh ngắn giữa các từ khác nghĩa \\
+    Đơn vị nghĩa & Từ, giữ được từ ghép & Âm tiết, mất từ ghép & Mảnh ký tự \\
+    Lỗi gõ & Mất cả từ ghép & Chỉ mất tiếng bị sai & Chỉ mất vài n-gram \\
+    Phụ thuộc & Công cụ tách từ & Không & Không \\
+    Term / tài liệu & 77 & 101 & 728 \\
     \bottomrule
   \end{tabular}
   \vfill
   \begin{itemize}
-    \item Câu sạch: không cách nào hơn hẳn (BM25 word hơn; LSI char hơn; VSM không phân biệt được)
-    \item Câu có lỗi: char tụt ít hơn word rõ rệt, trừ viết tắt (xem phần 5)
-    \item Điểm cần lưu ý: \texttt{gì} chỉ có DF = 69 nên IDF rất cao, dù không mang nội dung.
+    \item Câu sạch, BM25: word hơn char (+0,026) và hơn tiếng (+0,055); CI 95\% không chứa 0
+    \item Câu có lỗi: tiếng và char tụt ít hơn word rõ rệt, trừ viết tắt (xem phần 5)
+    \item Điểm cần lưu ý: \texttt{gì} chỉ có DF = 69 (nhánh word) nên IDF rất cao, dù không mang nội dung.
       Có thể mở rộng stopword cho các từ hỏi
   \end{itemize}
 \end{frame}

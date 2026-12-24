@@ -26,8 +26,9 @@
 \begin{frame}{Quy trình đánh giá}
   \begin{enumerate}
     \item Chọn tham số trên \alert{validation sạch} (2.408 câu), không nhìn câu nhiễu hay test
-    \item Đóng băng tham số, chạy 6 hệ trên test sạch và 8 bộ nhiễu
-    \item Chấm test \alert{đúng một lần}: không quay lại sửa tham số sau khi thấy điểm test
+    \item Đóng băng tham số, chạy 9 hệ trên test sạch và 8 bộ nhiễu
+    \item Không quay lại sửa tham số sau khi thấy điểm test. Nhánh \alert{tiếng} được thêm sau khi đã xem điểm test
+      của word và char (tham số vẫn chỉ chọn trên validation)
   \end{enumerate}
   \vspace{0.5em}
   \textbf{Độ tụt} khi có nhiễu, so theo từng cặp câu (cùng id, cùng đáp án):
@@ -36,11 +37,11 @@
     \item Báo cả hai: tụt tuyệt đối bất lợi cho hệ có điểm sạch cao, tụt \% bất lợi cho hệ có điểm sạch thấp
     \item \textbf{Khoảng tin cậy 95\%} bằng bootstrap theo cặp~[11, 12]: bốc lại 788 câu (có lặp) 2.000 lần,
       lấy phân vị 2,5\% và 97,5\%. Mọi hệ và bộ nhiễu dùng chung các lần bốc
-    \item \textbf{Word với char}: hiệu (tụt word $-$ tụt char) cùng mô hình, cùng bộ nhiễu, kèm CI
+    \item \textbf{So từng cặp cách chọn term}: hiệu độ tụt cùng mô hình, cùng bộ nhiễu, kèm CI
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Kết quả trên câu sạch (test, 788 câu)}
+\begin{frame}[shrink=8]{Kết quả trên câu sạch (test, 788 câu)}
   \small
   \centering
   \begin{tabular}{@{}lccccccc@{}}
@@ -50,6 +51,11 @@
     word VSM  & 0,448 & [0,419; 0,475] & 0,400 & 0,409 & 0,009 & 0,859 & 0,017 \\
     word BM25 & \textbf{0,656} & [0,630; 0,681] & \textbf{0,593} & \textbf{0,597} & 0,010 & \textbf{0,968} & 0,019 \\
     word LSI  & 0,426 & [0,397; 0,454] & 0,380 & 0,391 & 0,009 & 0,841 & 0,017 \\
+    \midrule
+    tiếng VSM  & 0,446 & [0,420; 0,474] & 0,390 & 0,400 & 0,009 & 0,865 & 0,017 \\
+    tiếng BM25 & 0,601 & [0,574; 0,626] & 0,536 & 0,543 & 0,010 & 0,956 & 0,019 \\
+    tiếng LSI  & 0,441 & [0,414; 0,469] & 0,384 & 0,394 & 0,009 & 0,869 & 0,017 \\
+    \midrule
     char VSM  & 0,460 & [0,432; 0,488] & 0,408 & 0,419 & 0,009 & 0,878 & 0,018 \\
     char BM25 & 0,631 & [0,604; 0,656] & 0,569 & 0,573 & 0,010 & 0,952 & 0,019 \\
     char LSI  & 0,454 & [0,426; 0,481] & 0,400 & 0,409 & 0,009 & 0,871 & 0,017 \\
@@ -59,14 +65,14 @@
   \raggedright
   \begin{itemize}
     \item BM25 hơn VSM 0,17 -- 0,21 nDCG@10: văn bản luật dài ngắn rất khác nhau, chuẩn hóa độ dài và TF bão hòa có tác dụng
-    \item LSI luôn thấp hơn VSM một chút, khớp với validation
-    \item Word với char trên câu sạch: không cách nào hơn hẳn (hiệu word $-$ char: BM25 +0,026, VSM $-$0,011 không rõ, LSI $-$0,027)
+    \item LSI thấp hơn VSM một chút ở cả ba cách chọn term, khớp với validation
+    \item BM25 câu sạch: word hơn char (+0,026) và hơn tiếng (+0,055); với VSM, LSI không cách nào hơn hẳn word
     \item MAP $\approx$ MRR, P $\approx$ 0,01: đúng như dự đoán khi mỗi câu chỉ có $\approx$ 1 đáp án
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Kết quả trên câu nhiễu: nDCG@10 và mức tụt}
-  \scriptsize
+\begin{frame}[shrink=18]{Kết quả trên câu nhiễu: nDCG@10 và mức tụt}
+  \fontsize{6.5pt}{7.6pt}\selectfont
   \centering
   \begin{tabular}{@{}lccccccccc@{}}
     \toprule
@@ -79,20 +85,27 @@
     word LSI  & 0,426 & 0,305 & 0,303 & 0,275 & 0,259 & 0,413 & 0,375 & 0,324 & 0,208 \\
               &       & $-$28\% & $-$29\% & \textcolor{errred}{$-$36\%} & \textcolor{errred}{$-$39\%} & $-$3\% & $-$12\% & $-$24\% & \textcolor{errred}{$-$51\%} \\
     \midrule
+    tiếng VSM  & 0,446 & 0,391 & 0,401 & 0,362 & 0,340 & 0,410 & 0,405 & 0,373 & 0,284 \\
+              &       & $-$12\% & $-$10\% & $-$19\% & $-$24\% & $-$8\% & $-$9\% & $-$16\% & \textcolor{errred}{$-$36\%} \\
+    tiếng BM25 & 0,601 & 0,541 & 0,544 & 0,522 & 0,503 & 0,568 & 0,559 & 0,525 & 0,439 \\
+              &       & $-$10\% & $-$10\% & $-$13\% & $-$16\% & $-$6\% & $-$7\% & $-$13\% & $-$27\% \\
+    tiếng LSI  & 0,441 & 0,388 & 0,398 & 0,358 & 0,340 & 0,409 & 0,401 & 0,372 & 0,287 \\
+              &       & $-$12\% & $-$10\% & $-$19\% & $-$23\% & $-$7\% & $-$9\% & $-$16\% & \textcolor{errred}{$-$35\%} \\
+    \midrule
     char VSM  & 0,460 & 0,401 & 0,410 & 0,420 & 0,390 & 0,411 & 0,428 & 0,400 & 0,348 \\
               &       & $-$13\% & $-$11\% & $-$9\% & $-$15\% & $-$11\% & $-$7\% & $-$13\% & $-$24\% \\
-    char BM25 & 0,630 & 0,569 & 0,566 & 0,603 & 0,566 & 0,595 & 0,604 & 0,583 & 0,518 \\
+    char BM25 & 0,631 & 0,569 & 0,566 & 0,603 & 0,566 & 0,595 & 0,604 & 0,583 & 0,518 \\
               &       & $-$10\% & $-$10\% & $-$4\% & $-$10\% & $-$6\% & $-$4\% & $-$8\% & $-$18\% \\
     char LSI  & 0,454 & 0,388 & 0,402 & 0,407 & 0,382 & 0,402 & 0,421 & 0,389 & 0,339 \\
               &       & $-$14\% & $-$11\% & $-$10\% & $-$16\% & $-$12\% & $-$7\% & $-$14\% & $-$25\% \\
     \bottomrule
   \end{tabular}
   \vfill
-  \small
+  \scriptsize
   \raggedright
   \begin{itemize}
     \item \textbf{RQ1}: lỗi nặng nhất với word là phát âm và gõ sai; viết tắt gần như vô hại với word
-    \item \textbf{RQ2}: char tụt 4 -- 16\% ở các bộ đơn, word tụt 25 -- 42\% (trừ viết tắt)
+    \item \textbf{RQ2}: ở các bộ đơn (trừ viết tắt), char tụt 4 -- 16\%, tiếng 10 -- 24\%, word 25 -- 42\%
     \item \textbf{RQ3}: BM25 tụt ít nhất theo \% ở hầu hết bộ nhiễu (trừ viết tắt với word); VSM và LSI gần như giống nhau. So sánh giữa mô hình chỉ là mô tả, chưa kiểm định
   \end{itemize}
 \end{frame}
@@ -111,18 +124,18 @@
           \addplot[mark=*, mDarkTeal, thick, dashed] coordinates {(0,0.630) (10.7,0.604) (20.7,0.583) (40.4,0.518)};
           \addplot[mark=square*, mLightBrown, thick] coordinates {(0,0.448) (10.7,0.386) (20.7,0.328) (40.4,0.202)};
           \addplot[mark=square*, mLightBrown, thick, dashed] coordinates {(0,0.460) (10.7,0.428) (20.7,0.400) (40.4,0.348)};
-          \addplot[mark=triangle*, gray, thick] coordinates {(0,0.426) (10.7,0.375) (20.7,0.324) (40.4,0.208)};
-          \addplot[mark=triangle*, gray, thick, dashed] coordinates {(0,0.454) (10.7,0.421) (20.7,0.389) (40.4,0.339)};
-          \legend{word BM25, char BM25, word VSM, char VSM, word LSI, char LSI}
+          \addplot[mark=*, gray, thick] coordinates {(0,0.601) (10.7,0.559) (20.7,0.525) (40.4,0.439)};
+          \addplot[mark=square*, gray, thick] coordinates {(0,0.446) (10.7,0.405) (20.7,0.373) (40.4,0.284)};
+          \legend{word BM25, char BM25, word VSM, char VSM, tiếng BM25, tiếng VSM}
         \end{axis}
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.4\textwidth}
       \small
       \begin{itemize}
-        \item Nét liền (word) dốc hơn nhiều so với nét đứt (char)
-        \item Từ 10\% lỗi trở lên, char BM25 đã vượt word BM25
-        \item Ở 40\%: word mất 44 -- 55\%, char mất 18 -- 25\%
+        \item Word (xanh, cam liền) dốc nhất; tiếng (xám) ở giữa; char (nét đứt) thoải nhất. LSI gần như VSM
+        \item Từ 20\% lỗi, char BM25 hơn word BM25 rõ (+0,048); ở 10\% chưa phân biệt được
+        \item Ở 40\%: word mất 44 -- 55\%, tiếng 27 -- 36\%, char 18 -- 25\%
         \item Khoảng cách word -- char tăng theo mức lỗi (xem bảng hiệu kèm CI)
       \end{itemize}
     \end{column}
@@ -153,6 +166,57 @@
   \begin{itemize}
     \item 21 / 24 phép so: char bền hơn rõ ràng. Ngoại lệ duy nhất là \alert{viết tắt}
     \item Lưu ý: 24 phép so cùng lúc, vài kết luận sát 0 có thể do ngẫu nhiên
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Tiếng ở giữa: hiệu độ tụt kèm CI 95\%}
+  \scriptsize
+  \centering
+  Hiệu = tụt của cách thứ nhất $-$ tụt của cách thứ hai (nDCG@10, BM25). \textbf{Dương}: cách thứ hai bền hơn.\\[4pt]
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Bộ nhiễu & Word $-$ tiếng & Tiếng $-$ char \\
+    \midrule
+    Bỏ dấu       & +0,106 [0,083; 0,129] & $-$0,002 [$-$0,017; 0,014] \\
+    Telex        & +0,106 [0,085; 0,126] & $-$0,007 [$-$0,022; 0,007] \\
+    Gõ sai       & +0,093 [0,070; 0,117] & +0,051 [0,036; 0,066] \\
+    Phát âm      & +0,076 [0,053; 0,097] & +0,033 [0,018; 0,050] \\
+    Viết tắt     & +0,012 [$-$0,002; 0,025] & $-$0,002 [$-$0,015; 0,011] \\
+    Hỗn hợp 10\% & +0,022 [0,007; 0,038] & +0,016 [0,003; 0,028] \\
+    Hỗn hợp 20\% & +0,045 [0,025; 0,066] & +0,029 [0,014; 0,044] \\
+    Hỗn hợp 40\% & +0,128 [0,101; 0,153] & +0,049 [0,031; 0,068] \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \raggedright
+  \begin{itemize}
+    \item Tính cả 3 mô hình: tiếng tụt ít hơn word rõ ở 20 / 24 phép so; word hơn ở 2 (viết tắt, VSM và LSI)
+    \item Tính cả 3 mô hình: char tụt ít hơn tiếng rõ ở 11 / 24, tiếng hơn ở 1, còn lại chưa phân biệt được
+    \item Một phần đáng kể độ yếu của word trước lỗi đến từ việc ghép tiếng thành từ
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Đổi công cụ tách từ: PyVi hay VnCoreNLP~[16]?}
+  \small
+  \centering
+  nDCG@10 trên test, BM25. \alert{*}: CI 95\% của hiệu không chứa 0.\\[4pt]
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Bộ & PyVi & VnCoreNLP & Hiệu \\
+    \midrule
+    Sạch        & 0,656 & 0,676 & +0,020\alert{*} \\
+    Gõ sai      & 0,484 & 0,499 & +0,015\alert{*} \\
+    Viết tắt    & 0,611 & 0,633 & +0,022\alert{*} \\
+    Hỗn hợp 40\% & 0,367 & 0,369 & +0,003 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \raggedright
+  \begin{itemize}
+    \item Câu sạch nhỉnh hơn, chỉ với BM25; VSM và LSI không thấy khác biệt
+    \item Không bền hơn: trên validation, VnCoreNLP tụt nhiều hơn rõ ở 6 / 8 bộ nhiễu
+    \item Lợi thế ở gõ sai không lặp lại trên validation; VnCoreNLP còn tự đổi kiểu đặt dấu (\texttt{hòa} $\rightarrow$ \texttt{hoà})
+    \item Thí nghiệm phụ, làm sau khi đã xem điểm test; hệ chính vẫn dùng PyVi
   \end{itemize}
 \end{frame}
 
@@ -242,7 +306,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Ca xấu: cả 6 hệ đều thất bại}
+\begin{frame}{Ca xấu: cả 6 hệ word và char đều thất bại}
   \small
   62 / 788 câu sạch không hệ nào đưa đáp án vào top 10; 9 câu không vào cả top 100.
   \vspace{0.5em}
@@ -269,7 +333,7 @@
         \item 1.400 tài liệu khí động học, 225 câu hỏi, 1.612 cặp đúng: \alert{7,2 đáp án / câu}~[10]
         \item Chỉ thay bước tách từ: tiếng Anh tách theo khoảng trắng, bỏ stopword, \textbf{Porter stemming}~[9]
           (\texttt{flows}, \texttt{flowing} $\rightarrow$ \texttt{flow})
-        \item Char n-gram, chỉ mục, mô hình, độ đo: dùng lại nguyên
+        \item Char n-gram, chỉ mục, mô hình, độ đo: dùng lại nguyên; nhánh tiếng chỉ dành cho tiếng Việt
         \item Không có validation riêng: tham số chốt trước (BM25 1,2 / 0,75; LSI 200 chiều)
       \end{itemize}
     \end{column}

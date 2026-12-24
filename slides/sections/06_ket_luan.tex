@@ -1,30 +1,33 @@
 \section{Kết luận}
 
 \begin{frame}{Trả lời câu hỏi nghiên cứu}
+  \small
   \begin{description}[RQ1]
     \item[RQ1] Mọi loại lỗi đều làm tụt điểm. Với word, phát âm và gõ sai nặng nhất (tới 42\%), viết tắt nhẹ nhất (3 -- 7\%)
-    \item[RQ2] \alert{Char n-gram bền hơn word} rõ ràng ở 21 / 24 phép so (CI 95\% không chứa 0).
-      Ngoại lệ duy nhất: viết tắt, nơi word bền bất thường
+    \item[RQ2] \alert{Char bền nhất, rồi đến tiếng, word kém nhất.} Char tụt ít hơn word ở 21 / 24 phép so,
+      tiếng tụt ít hơn word ở 20 / 24. Ngoại lệ: viết tắt, nơi word bền bất thường
     \item[RQ3] Mô hình ít ảnh hưởng tới độ bền hơn cách chọn term; BM25 tụt ít nhất theo \% ở hầu hết bộ nhiễu
-    \item[RQ4] Điểm giảm đều theo mức lỗi; khoảng cách word -- char lớn dần: ở 40\% lỗi word mất 44 -- 55\%, char mất 18 -- 25\%
+    \item[RQ4] Điểm giảm đều theo mức lỗi; khoảng cách word -- char lớn dần: ở 40\% lỗi word mất 44 -- 55\%, tiếng 27 -- 36\%, char 18 -- 25\%
   \end{description}
   \vfill
-  Trên câu sạch không cách chọn term nào hơn hẳn, nên với người dùng hay gõ sai, char n-gram là lựa chọn an toàn hơn.
-  Đổi lại, chỉ mục char lớn gấp $\approx$ 9 lần.
+  Câu sạch: BM25 trên word cao nhất. Người dùng hay gõ sai: char n-gram an toàn hơn, đổi lại chỉ mục lớn gấp $\approx$ 9 lần.
+  Tiếng là lựa chọn rẻ ở giữa: không cần công cụ, chỉ mục nhỏ.
 \end{frame}
 
 \begin{frame}{Hạn chế và hướng phát triển}
+  \small
   \textbf{Hạn chế}
   \begin{itemize}
     \item Zalo Legal $\approx$ 1 đáp án mỗi câu: P, F1 không phân biệt được hệ; đáp án có thể bị thiếu nên điểm tuyệt đối là cận dưới.
       Độ tụt vẫn tin được vì câu sạch và câu nhiễu dùng cùng đáp án
     \item Nhiễu sinh theo quy tắc, không phải lỗi người dùng thật; lỗi có thể vô tình tạo thành một từ có thật
-    \item Tham số tối ưu cho câu sạch; LSI word vẫn còn tăng ở 2048 chiều
+    \item Nhánh tiếng được thêm sau khi đã xem điểm test
+    \item Tham số tối ưu cho câu sạch; LSI word và tiếng vẫn còn tăng ở 2048 chiều
     \item Chỉ mới cài chỉ mục đảo ngược; LSI tính với toàn bộ tài liệu
   \end{itemize}
   \textbf{Hướng phát triển}
   \begin{itemize}
-    \item Kết hợp điểm word và char; sửa lỗi chính tả hoặc mở rộng viết tắt trước khi truy xuất
+    \item Kết hợp điểm word, tiếng và char; sửa lỗi chính tả hoặc mở rộng viết tắt trước khi truy xuất
     \item Thu thập câu hỏi có lỗi thật để kiểm chứng
     \item Chỉ mục xấp xỉ (IVF, HNSW) cho vector LSI
   \end{itemize}
@@ -48,6 +51,7 @@
     \item[{[13]}] F. Pedregosa et al. Scikit-learn: Machine learning in Python. \emph{JMLR}, 12:2825--2830, 2011.
     \item[{[14]}] PyVi: Python Vietnamese Toolkit, phiên bản 0.1.1. \url{https://pypi.org/project/pyvi/}
     \item[{[15]}] GreenNode. zalo-ai-legal-text-retrieval-vn (Zalo AI Challenge 2021 -- Legal Text Retrieval). \url{https://huggingface.co/datasets/GreenNode/zalo-ai-legal-text-retrieval-vn}
+    \item[{[16]}] T. Vu, D. Q. Nguyen, D. Q. Nguyen, M. Dras, M. Johnson. VnCoreNLP: A Vietnamese natural language processing toolkit. \emph{NAACL: Demonstrations}, 2018.
   \end{enumerate}
 \end{frame}
 

@@ -18,22 +18,22 @@
 
 \begin{frame}{Ví dụ thật: một câu hỏi, nhiều kiểu lỗi}
   \small
-  \begin{tabular}{@{}l l c c@{}}
+  \begin{tabular}{@{}l l c c c@{}}
     \toprule
-    Loại lỗi & Câu hỏi & \multicolumn{2}{c}{Hạng (BM25)} \\
-             &         & word & char \\
+    Loại lỗi & Câu hỏi & \multicolumn{3}{c}{Hạng (BM25)} \\
+             &         & word & tiếng & char \\
     \midrule
-    Sạch        & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?                                   & 1 & 1 \\
-    Bỏ dấu      & Tòa gia đình có thẩm quyền \err{xet} xử các \err{vu} án hình \err{su} nào?                  & 5 & 2 \\
-    Telex       & \err{Toaf} gia đình có \err{thảm} quyền xét xử các vụ án hình \err{sưj} nào?                & 3 & 2 \\
-    Gõ sai phím & Tòa gia đình có thẩm \err{qquyền} \err{xétxử} \err{ác} vụ án hình sự nào?                  & 2 & 1 \\
-    Phát âm     & Tòa gia đình có \err{thẫm} quyền xét xử \err{cát} vụ \err{áng} hình sự nào?                 & 1 & 1 \\
-    Hỗn hợp 40\% & \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}? & \alert{67} & \alert{1} \\
+    Sạch        & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?                                   & 1 & 1 & 1 \\
+    Bỏ dấu      & Tòa gia đình có thẩm quyền \err{xet} xử các \err{vu} án hình \err{su} nào?                  & 5 & 1 & 2 \\
+    Telex       & \err{Toaf} gia đình có \err{thảm} quyền xét xử các vụ án hình \err{sưj} nào?                & 3 & 1 & 2 \\
+    Gõ sai phím & Tòa gia đình có thẩm \err{qquyền} \err{xétxử} \err{ác} vụ án hình sự nào?                  & 2 & 1 & 1 \\
+    Phát âm     & Tòa gia đình có \err{thẫm} quyền xét xử \err{cát} vụ \err{áng} hình sự nào?                 & 1 & 1 & 1 \\
+    Hỗn hợp 40\% & \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}? & \alert{67} & 1 & \alert{1} \\
     \bottomrule
   \end{tabular}
   \vfill
   \begin{itemize}
-    \item Lỗi càng nặng, BM25 trên \emph{từ} càng đẩy đáp án xuống sâu; BM25 trên \emph{chuỗi ký tự} vẫn giữ hạng 1
+    \item Lỗi càng nặng, BM25 trên \emph{từ} càng đẩy đáp án xuống sâu; BM25 trên \emph{tiếng} và \emph{chuỗi ký tự} vẫn giữ hạng 1
     \item Đây là một câu; các phần sau đo trên toàn bộ 788 câu test để xem xu hướng này có đúng chung không
   \end{itemize}
   \vfill
@@ -45,7 +45,7 @@
   \vspace{1em}
   \begin{description}[RQ1]
     \item[RQ1] Mỗi loại lỗi làm chất lượng truy xuất tụt bao nhiêu?
-    \item[RQ2] Chọn term theo \emph{từ} (PyVi) hay theo \emph{chuỗi ký tự} (char n-gram 3--5), cách nào bền hơn?
+    \item[RQ2] Chọn term theo \emph{từ} (PyVi), \emph{tiếng} hay \emph{chuỗi ký tự} (char n-gram 3--5), cách nào bền hơn?
     \item[RQ3] Mô hình xếp hạng (VSM, BM25, LSI) có làm thay đổi độ bền không?
     \item[RQ4] Khi tỉ lệ từ bị lỗi tăng 10\% $\rightarrow$ 20\% $\rightarrow$ 40\%, chất lượng giảm như thế nào?
   \end{description}
@@ -130,7 +130,7 @@
     \begin{column}{0.48\textwidth}
       \textbf{Hệ thống và cách đánh giá}
       \begin{itemize}
-        \item 2 cách chọn term $\times$ 3 mô hình = 6 hệ truy xuất
+        \item 3 cách chọn term $\times$ 3 mô hình = 9 hệ truy xuất
         \item Tham số chọn trên validation sạch, đóng băng, rồi chấm test đúng một lần
         \item Đo độ tụt (sạch $-$ nhiễu) trên từng cặp câu, kèm khoảng tin cậy 95\%
         \item Độ đo: nDCG@10, MRR@10, MAP, P, R, F1
@@ -149,7 +149,7 @@
       arrow/.style={-{Stealth}, thick, mDarkTeal}]
     \node[box] (data)  {Zalo Legal\\test / val + 8 bộ nhiễu};
     \node[box, right=of data] (norm)  {Chuẩn hóa\\NFC, chữ thường};
-    \node[box, right=of norm]  (term)  {Chọn term\\word / char};
+    \node[box, right=of norm]  (term)  {Chọn term\\từ / tiếng / char};
     \node[box, right=of term]  (index) {Lập chỉ mục\\đảo ngược};
     \node[box, right=of index] (model) {Mô hình\\VSM, BM25, LSI};
     \node[box, right=of model] (eval)  {Đánh giá\\độ tụt, CI};
@@ -163,7 +163,7 @@
   \vfill
   \begin{enumerate}
     \item Giới thiệu
-    \item Chọn term: từ (PyVi) và chuỗi ký tự (char n-gram), lý do và ví dụ
+    \item Chọn term: từ (PyVi), tiếng và chuỗi ký tự (char n-gram), lý do và ví dụ
     \item Mô hình và công thức xếp hạng: VSM, BM25, LSI
     \item Lập chỉ mục và xử lý câu truy vấn
     \item Đánh giá trên Zalo Legal có nhiễu và trên Cranfield; ca tốt, ca xấu
