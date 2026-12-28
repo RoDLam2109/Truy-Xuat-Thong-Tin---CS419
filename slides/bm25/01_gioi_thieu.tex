@@ -1,0 +1,51 @@
+\section{Giới thiệu đồ án}
+
+\begin{frame}{Bài toán}
+  \begin{itemize}
+    \item Người dùng tra cứu pháp luật bằng câu hỏi tự nhiên, thường gõ vội:
+      bỏ dấu, lỗi bộ gõ, nhầm phím, sai theo phát âm, viết tắt
+    \item Truy xuất dựa trên từ vựng chỉ cộng điểm cho term \alert{khớp chính xác}
+    \item Văn bản luật viết chuẩn, nên lỗi nằm ở phía câu truy vấn
+  \end{itemize}
+  \vfill
+  \small
+  \textbf{Ví dụ thật:}\\
+  Sạch: Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?\\
+  Có lỗi: \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}?\\[4pt]
+  Khi term là \emph{từ}, đáp án tụt từ hạng 1 xuống hạng \alert{67}; khi term là \emph{tiếng} hoặc
+  \emph{chuỗi ký tự}, đáp án vẫn hạng 1.
+\end{frame}
+
+\begin{frame}{Câu hỏi nghiên cứu và phạm vi}
+  \alert{Cách chọn term ảnh hưởng thế nào đến độ bền của truy xuất khi câu truy vấn có lỗi?}
+  \vspace{1em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Thay đổi}
+      \begin{itemize}
+        \item Cách chọn term: từ, tiếng, char n-gram 3--5
+        \item Câu truy vấn: sạch và 8 bộ nhiễu
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Giữ cố định}
+      \begin{itemize}
+        \item Ngữ liệu: Zalo Legal
+        \item Mô hình: BM25
+        \item Chỉ mục: chỉ mục đảo ngược
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  \textbf{Độ bền}: điểm giảm bao nhiêu khi cùng một câu hỏi chuyển từ sạch sang có lỗi.
+\end{frame}
+
+\begin{frame}{Bố cục}
+  \begin{enumerate}
+    \item Giới thiệu đồ án
+    \item Chọn term
+    \item Mô hình và công thức xếp hạng: BM25
+    \item Lập chỉ mục và xử lý câu truy vấn
+    \item Đánh giá: dữ liệu, nhiễu, quy trình, kết quả, ca tốt và ca xấu
+  \end{enumerate}
+\end{frame}

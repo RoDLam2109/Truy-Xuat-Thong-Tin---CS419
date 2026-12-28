@@ -1,0 +1,30 @@
+\section{Lập chỉ mục và xử lý câu truy vấn}
+
+\begin{frame}{Chỉ mục đảo ngược~[1]}
+  \begin{itemize}
+    \item \textbf{Từ điển}: mọi term trong từ vựng, kèm DF
+    \item \textbf{Danh sách thẻ} (postings): với mỗi term, các cặp (tài liệu, TF) chứa term đó
+  \end{itemize}
+  \textbf{Thuật toán lập chỉ mục}
+  \begin{enumerate}
+    \item Chuẩn hóa và tách term từng tài liệu
+    \item Đếm $\mathrm{TF}(t,d)$ và độ dài tài liệu
+    \item Đảo (tài liệu $\rightarrow$ term) thành (term $\rightarrow$ danh sách tài liệu)
+    \item Tính DF, IDF và trọng số BM25
+  \end{enumerate}
+  \vfill
+  \small \textbf{Ví dụ thật}: \texttt{sẵn} (DF = 329) $\rightarrow$ (\texttt{01/2011/tt-bnv+3}, 1),
+  (\texttt{01/2011/tt-bnv+5}, 1), \dots, (\texttt{21/2014/tt-bkhcn+3}, 31), \dots
+\end{frame}
+
+\begin{frame}{Thuật toán xử lý câu truy vấn}
+  \begin{enumerate}
+    \item Chuẩn hóa và tách term câu truy vấn như tài liệu
+    \item Bỏ term không có trong từ vựng
+    \item Với mỗi term, duyệt danh sách thẻ, cộng trọng số vào điểm của tài liệu (term-at-a-time)
+    \item Sắp xếp và trả về 100 tài liệu điểm cao nhất
+  \end{enumerate}
+  \vfill
+  \small \textbf{Ví dụ thật}: ``Lô hàng đóng gói sẵn là gì?'' (term là từ) chạm 7.110 / 61.425 tài liệu;
+  đứng đầu là \texttt{21/2014/tt-bkhcn+3} (29,72), rồi \texttt{19/2014/tt-bkhcn+12} (28,82).
+\end{frame}

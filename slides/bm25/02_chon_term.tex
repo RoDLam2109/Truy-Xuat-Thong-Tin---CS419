@@ -1,0 +1,69 @@
+\section{Chọn term}
+
+\begin{frame}{Term là gì?}
+  \begin{itemize}
+    \item \textbf{Term}: đơn vị dùng để biểu diễn tài liệu và câu truy vấn, và là khóa của chỉ mục~[1]
+    \item Tài liệu chỉ được tìm thấy khi có ít nhất một term chung với câu truy vấn
+    \item Tài liệu và câu truy vấn phải được chuẩn hóa và tách term \alert{y hệt} nhau
+    \item Tiếng Việt: khoảng trắng ngăn \emph{tiếng} (âm tiết), không ngăn \emph{từ}
+      (\texttt{xe ô tô} có 3 tiếng nhưng 2 từ)
+  \end{itemize}
+  \vfill
+  Đề tài so sánh ba cách tách term phổ biến: \textbf{từ}, \textbf{tiếng}, \textbf{chuỗi ký tự}.
+\end{frame}
+
+\begin{frame}{Cách 1 -- Term là từ}
+  \begin{itemize}
+    \item Từ là đơn vị nghĩa nhỏ nhất dùng độc lập; tiếng Việt có nhiều từ ghép (\texttt{hình sự}, \texttt{đóng gói})
+    \item Phải \alert{tách từ} (word segmentation): quyết định ranh giới nào giữa các tiếng là ranh giới từ.
+      Bộ tách từ học từ dữ liệu đã gán nhãn; đề tài dùng PyVi~[5]
+    \item Bỏ 5 stopword: \texttt{và}, \texttt{là}, \texttt{của}, \texttt{các}, \texttt{những}; bỏ token chỉ có dấu câu
+    \item Ưu: giữ nghĩa từ ghép. Nhược: phụ thuộc công cụ; sai một tiếng làm mất cả từ
+  \end{itemize}
+  \vfill
+  \textbf{Ví dụ thật}: Lô hàng đóng gói sẵn là gì? $\rightarrow$
+  [\texttt{lô}, \texttt{hàng}, \texttt{đóng\_gói}, \texttt{sẵn}, \texttt{gì}]
+\end{frame}
+
+\begin{frame}{Cách 2 -- Term là tiếng}
+  \begin{itemize}
+    \item Tiếng là đơn vị phát âm, trong chữ viết được ngăn bằng khoảng trắng
+    \item Tách theo khoảng trắng và dấu câu, bỏ cùng 5 stopword; không cần công cụ hay dữ liệu huấn luyện
+    \item Ưu: đơn giản; một tiếng bị lỗi chỉ mất đúng tiếng đó
+    \item Nhược: mất nghĩa từ ghép (\texttt{tô} trong \texttt{ô tô} trùng với cái \texttt{tô})
+  \end{itemize}
+  \vfill
+  \textbf{Ví dụ thật}: Lô hàng đóng gói sẵn là gì? $\rightarrow$
+  [\texttt{lô}, \texttt{hàng}, \texttt{đóng}, \texttt{gói}, \texttt{sẵn}, \texttt{gì}]
+\end{frame}
+
+\begin{frame}{Cách 3 -- Term là chuỗi ký tự (char n-gram)}
+  \begin{itemize}
+    \item \textbf{n-gram ký tự}: mọi chuỗi con $n$ ký tự liên tiếp; đề tài lấy $n = 3, 4, 5$~[4]
+    \item Mỗi tiếng được đệm khoảng trắng hai đầu để đánh dấu đầu và cuối tiếng
+    \item Ưu: không cần tách từ; một lỗi chỉ làm hỏng một phần n-gram
+    \item Nhược: số term rất lớn, chỉ mục nặng; n-gram không mang nghĩa rõ ràng
+  \end{itemize}
+  \vfill
+  \textbf{Ví dụ thật}: \texttt{lô} $\rightarrow$ \texttt{\textvisiblespace lô}, \texttt{lô\textvisiblespace},
+  \texttt{\textvisiblespace lô\textvisiblespace}. Cả câu ``Lô hàng đóng gói sẵn là gì?'' cho 42 n-gram.
+\end{frame}
+
+\begin{frame}{Chọn term vào từ vựng: lọc theo DF}
+  $\mathrm{DF}(t)$: số tài liệu chứa term $t$. Giữ term có $2 \le \mathrm{DF} \le 0{,}95N$, đếm trên corpus.
+  \begin{itemize}
+    \item $\mathrm{DF} = 1$: thường là lỗi gõ hoặc mã hiếm
+    \item $\mathrm{DF} > 0{,}95N$: gần như tài liệu nào cũng có, không giúp phân biệt
+  \end{itemize}
+  \vfill
+  \centering
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Zalo Legal, $N = 61.425$ & Từ & Tiếng & Char \\
+    \midrule
+    Term trước khi lọc & 26.143 & 11.608 & 195.945 \\
+    Term trong từ vựng & 16.498 & 6.975 & 111.181 \\
+    Term khác nhau / tài liệu & 77,4 & 100,5 & 727,5 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}

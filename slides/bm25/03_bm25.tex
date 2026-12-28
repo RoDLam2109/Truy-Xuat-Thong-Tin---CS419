@@ -1,0 +1,47 @@
+\section{Mô hình và công thức xếp hạng}
+
+\begin{frame}{BM25: nguồn gốc~[2, 3]}
+  Đề tài cố định một mô hình là BM25, để khi so sánh chỉ có cách chọn term thay đổi.
+  \vspace{0.5em}
+  \begin{itemize}
+    \item \textbf{Nguyên lý xếp hạng theo xác suất}: xếp tài liệu theo xác suất nó liên quan đến câu truy vấn
+    \item \textbf{BIM} (Binary Independence Model): term chỉ có / không, độc lập với nhau;
+      dẫn đến trọng số kiểu IDF
+    \item \textbf{2-Poisson}: số lần xuất hiện của term theo hai phân phối (tài liệu nói về term hay không),
+      nên đóng góp của TF phải \alert{bão hòa}
+    \item \textbf{BM25}: xấp xỉ đơn giản của 2-Poisson, thêm \alert{chuẩn hóa độ dài tài liệu}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{BM25: biểu diễn và công thức}
+  Tài liệu: mỗi term một trọng số BM25. Câu truy vấn: 1 nếu có term, 0 nếu không.
+  \[ \mathrm{score}(q,d) = \sum_{t \in q} \mathrm{IDF}(t)\cdot
+     \frac{\mathrm{TF}(t,d)\,(k_1+1)}{\mathrm{TF}(t,d) + k_1\left(1 - b + b\,\frac{|d|}{\mathrm{avgdl}}\right)} \]
+  \[ \mathrm{IDF}(t) = \ln\!\left(1 + \frac{N - \mathrm{DF}(t) + 0{,}5}{\mathrm{DF}(t) + 0{,}5}\right) \]
+  \begin{itemize}
+    \item IDF: term càng hiếm càng nặng
+    \item $k_1$: TF bão hòa nhanh hay chậm
+    \item $b$: mức phạt tài liệu dài (0: không phạt, 1: chia hết theo độ dài)
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ví dụ thật: tính điểm BM25}
+  \small
+  Lô hàng đóng gói sẵn là gì? -- đáp án \texttt{21/2014/tt-bkhcn+3}. Term là từ, $k_1 = 0{,}9$, $b = 0{,}75$.
+  \vspace{0.5em}
+
+  \centering
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Term & DF & IDF & TF & Đóng góp \\
+    \midrule
+    \texttt{lô}        & 553   & 4,709 & 10 & 7,374 \\
+    \texttt{hàng}      & 6.355 & 2,269 & 32 & 4,041 \\
+    \texttt{đóng\_gói} & 397   & 5,040 & 34 & 9,011 \\
+    \texttt{sẵn}       & 329   & 5,228 & 31 & 9,293 \\
+    \texttt{gì}        & 69    & 6,784 & 0  & 0 \\
+    \midrule
+    \textbf{Tổng} & & & & \textbf{29,719} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}

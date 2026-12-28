@@ -1,0 +1,66 @@
+\begin{frame}{Cranfield: đánh giá trên bộ chuẩn~[7]}
+  \begin{itemize}
+    \item 1.400 tài liệu khí động học tiếng Anh, 225 câu hỏi, khoảng 7,2 đáp án mỗi câu
+    \item Term là từ (tách theo khoảng trắng, bỏ stopword, Porter stemming~[8]) hoặc char n-gram;
+      tiếng Anh không có nhánh ``tiếng''
+    \item BM25 với tham số chốt trước: $k_1 = 1{,}2$, $b = 0{,}75$
+  \end{itemize}
+  \vfill
+  \centering
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Term & MAP & P & R & F1 \\
+    \midrule
+    Từ   & \textbf{0,301} & \textbf{0,050} & \textbf{0,743} & \textbf{0,091} \\
+    Char & 0,265 & 0,047 & 0,701 & 0,085 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \raggedright
+  Trên câu sạch, từ hơn char, cùng chiều với Zalo. Cranfield không có bộ nhiễu nên không đo độ bền.
+\end{frame}
+
+\section{Kết luận}
+
+\begin{frame}{Kết luận}
+  \begin{itemize}
+    \item \textbf{Câu sạch}: term là từ cho kết quả tốt nhất
+    \item \textbf{Câu có lỗi}: term là từ giảm mạnh nhất; tiếng và char ổn định hơn
+      \begin{itemize}
+        \item gõ sai, phát âm, lỗi hỗn hợp: char bền nhất
+        \item bỏ dấu, Telex: tiếng và char gần như ngang nhau
+        \item viết tắt: cả ba chỉ giảm nhẹ
+      \end{itemize}
+    \item \textbf{Nguyên nhân}: mỗi loại lỗi làm mất một lượng thông tin khác nhau, tùy đơn vị term
+  \end{itemize}
+  \vfill
+  Char bền với lỗi nhưng chỉ mục lớn gấp khoảng 9 lần so với term từ.
+\end{frame}
+
+\begin{frame}{Hạn chế và hướng phát triển}
+  \textbf{Hạn chế}
+  \begin{itemize}
+    \item Chỉ thử với BM25; kết luận chưa chắc đúng với mô hình khác
+    \item Nhiễu sinh theo quy tắc, không phải lỗi người dùng thật
+    \item Nhánh tiếng được thêm sau khi đã xem điểm test
+    \item Mỗi câu Zalo chỉ có khoảng 1 đáp án, có thể còn thiếu đáp án
+  \end{itemize}
+  \textbf{Hướng phát triển}
+  \begin{itemize}
+    \item Kết hợp điểm của từ và char; khôi phục dấu, sửa lỗi hoặc mở rộng viết tắt trước khi truy xuất
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Tài liệu tham khảo}
+  \scriptsize
+  \begin{enumerate}
+    \item[{[1]}] C. D. Manning, P. Raghavan, H. Schütze. \emph{Introduction to Information Retrieval}. Cambridge University Press, 2008.
+    \item[{[2]}] S. E. Robertson, S. Walker. Some simple effective approximations to the 2-Poisson model for probabilistic weighted retrieval. \emph{SIGIR}, 1994.
+    \item[{[3]}] S. Robertson, H. Zaragoza. The probabilistic relevance framework: BM25 and beyond. \emph{Foundations and Trends in IR}, 3(4):333--389, 2009.
+    \item[{[4]}] P. McNamee, J. Mayfield. Character n-gram tokenization for European language text retrieval. \emph{Information Retrieval}, 7:73--97, 2004.
+    \item[{[5]}] PyVi: Python Vietnamese Toolkit, phiên bản 0.1.1. \url{https://pypi.org/project/pyvi/}
+    \item[{[6]}] GreenNode. zalo-ai-legal-text-retrieval-vn. \url{https://huggingface.co/datasets/GreenNode/zalo-ai-legal-text-retrieval-vn}
+    \item[{[7]}] C. Cleverdon. The Cranfield tests on index language devices. \emph{Aslib Proceedings}, 19(6):173--194, 1967.
+    \item[{[8]}] M. F. Porter. An algorithm for suffix stripping. \emph{Program}, 14(3):130--137, 1980.
+  \end{enumerate}
+\end{frame}

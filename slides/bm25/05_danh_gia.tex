@@ -1,0 +1,282 @@
+\section{Đánh giá}
+
+\begin{frame}{Dữ liệu: Zalo Legal~[6]}
+  \begin{itemize}
+    \item Nguồn: Zalo AI Challenge 2021 -- Legal Text Retrieval, bản chuẩn hóa của GreenNode
+    \item Corpus: \alert{61.425 điều luật}, mỗi điều có tiêu đề và nội dung
+    \item Đáp án do người gán, trung bình 1,006 đáp án mỗi câu
+    \item Test \alert{788 câu} (đánh giá); validation 2.408 câu (chọn tham số); hai tập không trùng nhau
+  \end{itemize}
+  \vfill
+  \small \textbf{Ví dụ thật}: câu ``Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?''
+  có đáp án \texttt{02/2018/tt-tandtc+3} (Thông tư 02/2018/TT-TANDTC, Điều 3).
+\end{frame}
+
+\begin{frame}{Các loại nhiễu dùng để kiểm thử}
+  \footnotesize
+  \begin{tabular}{@{}p{0.17\textwidth}p{0.59\textwidth}r@{}}
+    \toprule
+    Bộ & Cách tạo lỗi & Từ sai \\
+    \midrule
+    Bỏ dấu  & Bỏ toàn bộ dấu của một từ (\texttt{đường} $\rightarrow$ \texttt{duong}) & 20,0\% \\
+    Telex   & Thiếu, thừa phím dấu hoặc hiện nguyên phím, kiểu Telex hoặc VNI (\texttt{tòa} $\rightarrow$ \texttt{toaf}) & 20,0\% \\
+    Gõ sai  & Nhầm phím cạnh, thiếu, đảo, lặp chữ, dính từ & 20,0\% \\
+    Phát âm & Sai chính tả theo giọng Bắc hoặc Nam (\texttt{nào} $\rightarrow$ \texttt{lào}) & 19,8\% \\
+    Viết tắt & Viết tắt theo cụm (\texttt{quy định} $\rightarrow$ \texttt{qđ}) & 20,4\% \\
+    \midrule
+    Hỗn hợp nhẹ, vừa, nặng & Trộn Telex, gõ sai, phát âm, viết tắt & 10,7 / 20,7 / 40,4\% \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Sinh tự động từ cùng 788 câu test, giữ nguyên id: so được từng cặp sạch -- lỗi
+    \item Cố định hạt giống; giữ nguyên số và từ đứng sau số; lỗi mức nhẹ nằm trong mức nặng
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ví dụ thật: một câu qua các bộ nhiễu}
+  \footnotesize
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Bộ & Câu truy vấn & \multicolumn{3}{c}{Hạng đáp án} \\
+       &              & từ & tiếng & char \\
+    \midrule
+    Sạch          & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào? & 1 & 1 & 1 \\
+    Bỏ dấu        & Tòa gia đình có thẩm quyền \err{xet} xử các \err{vu} án hình \err{su} nào? & 5 & 1 & 2 \\
+    Telex         & \err{Toaf} gia đình có \err{thảm} quyền xét xử các vụ án hình \err{sưj} nào? & 3 & 1 & 2 \\
+    Gõ sai        & Tòa gia đình có thẩm \err{qquyền} \err{xétxử} \err{ác} vụ án hình sự nào? & 2 & 1 & 1 \\
+    Phát âm       & Tòa gia đình có \err{thẫm} quyền xét xử \err{cát} vụ \err{áng} hình sự nào? & 1 & 1 & 1 \\
+    Viết tắt      & (câu này không có cụm viết tắt được) & 1 & 1 & 1 \\
+    Hỗn hợp nhẹ   & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự \err{lào}? & 1 & 1 & 1 \\
+    Hỗn hợp vừa   & Tòa gia đình có thẩm quyền xét xử \err{ácc} vụ án hình \err{xự} \err{lào}? & 1 & 1 & 1 \\
+    Hỗn hợp nặng  & \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}? & \alert{67} & 1 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Bước 1: chuẩn hóa và tách term}
+  Chuẩn hóa: Unicode NFC $\rightarrow$ chữ thường $\rightarrow$ gộp khoảng trắng. Giữ dấu, số, dấu câu.
+  Sau đó tách term theo ba cách.
+  \vspace{0.5em}
+
+  \footnotesize
+  \textbf{Sạch}
+  \begin{itemize}
+    \item Từ (9): \texttt{tòa, gia\_đình, có, thẩm\_quyền, xét\_xử, vụ, án, hình\_sự, nào}
+    \item Tiếng (13): \texttt{tòa, gia, đình, có, thẩm, quyền, xét, xử, vụ, án, hình, sự, nào}
+    \item Char (87 n-gram, 77 trong từ vựng): \texttt{\textvisiblespace tò, tòa, òa\textvisiblespace, \textvisiblespace tòa}, \dots
+  \end{itemize}
+  \textbf{Hỗn hợp nặng} (đỏ: không có trong từ vựng)
+  \begin{itemize}
+    \item Từ (7/12 còn dùng được): \texttt{\err{yòa}, gia, \err{đìnhcó}, thẩm\_quyền, xét, \err{xư3}, \err{ácc}, vụ, án, hình, \err{xự}, lào}
+    \item Tiếng (8/13 còn dùng được): \texttt{\err{yòa}, gia, \err{đìnhcó}, thẩm, quyền, xét, \err{xư3}, \err{ácc}, vụ, án, hình, \err{xự}, lào}
+    \item Char (60/93 còn dùng được): \texttt{\textvisiblespace yò, yòa, òa\textvisiblespace, \textvisiblespace yòa}, \dots
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Bước 2: lập chỉ mục và đưa vào BM25}
+  Mỗi cách chọn term có một chỉ mục riêng. $k_1, b$ chọn riêng trên 2.408 câu validation sạch (nDCG@10).
+  \vspace{0.5em}
+
+  \footnotesize\centering
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    & Từ & Tiếng & Char \\
+    \midrule
+    Kích thước (tài liệu $\times$ term) & 61.425 $\times$ 16.498 & 61.425 $\times$ 6.975 & 61.425 $\times$ 111.181 \\
+    Số thẻ & 4,75 triệu & 6,17 triệu & 44,7 triệu \\
+    Ma trận TF & 38 MB & 50 MB & 358 MB \\
+    $(k_1, b)$ & (0,9; 0,75) & (1,5; 0,9) & (0,9; 0,9) \\
+    \midrule
+    Term ví dụ & \texttt{hình\_sự} & \texttt{hình} & \texttt{hình} \\
+    DF & 1.930 & 14.185 & 14.185 \\
+    Hai thẻ đầu & \shortstack[r]{(\texttt{01/2010/tt-byt+5}, 1)\\(\texttt{01/2011/qh13+37}, 1)}
+      & \shortstack[r]{(\texttt{01/2009/tt-bnn+6}, 1)\\(\texttt{01/2009/tt-bnn+7}, 3)}
+      & \shortstack[r]{(\texttt{01/2009/tt-bnn+6}, 1)\\(\texttt{01/2009/tt-bnn+7}, 3)} \\
+    TF trong đáp án & 4 & 4 & 4 \\
+    Trọng số BM25 trong đáp án & 5,88 & 3,20 & 2,57 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Bước 3: xử lý câu truy vấn}
+  Câu ``Tòa gia đình\dots'', đáp án \texttt{02/2018/tt-tandtc+3}. Cộng dồn điểm theo từng term, lấy top 100.
+  \vspace{0.5em}
+
+  \small\centering
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Term & Câu & Term dùng được & Tài liệu có điểm & Điểm đáp án & Hạng \\
+    \midrule
+    Từ    & sạch & 9  & 46.954 & 42,10  & 1 \\
+          & lỗi  & 7  & 19.818 & 13,02  & \alert{67} \\
+    Tiếng & sạch & 13 & 56.379 & 38,46  & 1 \\
+          & lỗi  & 8  & 47.988 & 19,32  & 1 \\
+    Char  & sạch & 75 khác nhau & 61.233 & 167,62 & 1 \\
+          & lỗi  & 59 khác nhau & 60.901 & 117,72 & 1 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \raggedright
+  \begin{itemize}
+    \item Term là từ: đáp án mất hơn hai phần ba điểm, \texttt{01/2019/tt-vkstc+11} (21,43) lên hạng 1
+    \item Điểm chỉ so được trong cùng một cách chọn term
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả trên 788 câu test}
+  \small\centering
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Câu sạch & nDCG@10 & MAP & P & R & F1 \\
+    \midrule
+    Từ    & \textbf{0,656} & \textbf{0,597} & 0,0097 & \textbf{0,968} & 0,0193 \\
+    Tiếng & 0,601 & 0,543 & 0,0096 & 0,956 & 0,0190 \\
+    Char  & 0,631 & 0,573 & 0,0096 & 0,952 & 0,0189 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.8em}
+
+  \scriptsize
+  \begin{tabular}{@{}lccccccccc@{}}
+    \toprule
+    nDCG@10 & Sạch & Bỏ dấu & Telex & Gõ sai & Phát âm & Viết tắt & HH 10\% & 20\% & 40\% \\
+    \midrule
+    Từ    & \textbf{0,656} & 0,491 & 0,493 & 0,484 & 0,482 & \textbf{0,611} & 0,593 & 0,535 & 0,367 \\
+    Tiếng & 0,601 & 0,541 & 0,544 & 0,522 & 0,503 & 0,568 & 0,559 & 0,525 & 0,439 \\
+    Char  & 0,631 & \textbf{0,569} & \textbf{0,566} & \textbf{0,603} & \textbf{0,566} & 0,595 & \textbf{0,604} & \textbf{0,583} & \textbf{0,518} \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \small\raggedright
+  \begin{itemize}
+    \item Câu sạch: từ cao nhất. Ở 40\% lỗi: từ giảm 44\%, tiếng 27\%, char 18\%
+    \item Mỗi câu chỉ có khoảng 1 đáp án nên P, F1 gần như không phân biệt được
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Vì sao độ bền khác nhau? Đo lượng thông tin còn lại}
+  Phần điểm BM25 của đáp án còn giữ được khi câu bị lỗi (trong ngoặc: nDCG@10 giảm bao nhiêu \%).
+  \vspace{0.8em}
+
+  \small\centering
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Bộ nhiễu & Từ & Tiếng & Char \\
+    \midrule
+    Bỏ dấu        & 71\% (25) & 82\% (10) & 83\% (10) \\
+    Telex         & 72\% (25) & 81\% (10) & 82\% (10) \\
+    Gõ sai        & 69\% (26) & 79\% (13) & \textbf{84\%} (4) \\
+    Phát âm       & 69\% (26) & 78\% (16) & \textbf{83\%} (10) \\
+    Viết tắt      & \textbf{89\%} (7) & 87\% (6) & 88\% (6) \\
+    Hỗn hợp 40\%  & 53\% (44) & 63\% (27) & \textbf{68\%} (18) \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \raggedright
+  Nhìn chung, cách chọn term nào giữ được nhiều điểm của đáp án hơn thì bền hơn.
+\end{frame}
+
+\begin{frame}{Lý do 1: một lỗi lan rộng đến đâu}
+  Các bộ đơn làm sai khoảng 20\% số từ (tiếng) của câu, nhưng tỉ lệ term bị mất khác nhau:
+  \vspace{0.8em}
+
+  \begin{tabular}{@{}llp{0.55\textwidth}@{}}
+    \toprule
+    Term & Mất (trừ viết tắt) & Cơ chế \\
+    \midrule
+    Từ    & 28 -- 30\% & Sai một tiếng là mất cả từ ghép: \texttt{hình xự} làm mất \texttt{hình\_sự} \\
+    Tiếng & 19 -- 22\% & Lỗi tới đâu mất tới đó: \texttt{hình xự} vẫn còn \texttt{hình} \\
+    Char  & 15 -- 18\% & Tiếng bị sai vẫn có thể còn vài n-gram đúng \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  Ngoài ra lỗi còn tạo term sai, có thể khớp nhầm tài liệu khác. Ở hỗn hợp 40\%, term mới chiếm
+  39\% câu (từ), 17\% (tiếng và char). Ảnh hưởng riêng của phần này chưa được tách ra đo.
+\end{frame}
+
+\begin{frame}{Lý do 2: mỗi loại lỗi phá chữ theo một kiểu}
+  \footnotesize
+  \begin{tabular}{@{}llcp{0.42\textwidth}@{}}
+    \toprule
+    Loại lỗi & Ví dụ & n-gram còn chung & Hệ quả \\
+    \midrule
+    Bỏ dấu   & \texttt{xét} $\rightarrow$ \texttt{xet}      & 0 / 6 & Tiếng ngắn, đổi nguyên âm là hỏng gần hết: char gần như ngang tiếng \\
+    Telex    & \texttt{thẩm} $\rightarrow$ \texttt{thảm}    & 1 / 9 & Giống bỏ dấu \\
+    Gõ sai   & \texttt{quyền} $\rightarrow$ \texttt{qquyền} & 9 / 12 & Phần lớn chữ còn nguyên: char bền nhất \\
+    Phát âm  & \texttt{nào} $\rightarrow$ \texttt{lào}      & 1 / 6 & Đổi phụ âm đầu, phần vần còn lại có thể vẫn khớp \\
+    Viết tắt & \texttt{cơ quan} $\rightarrow$ \texttt{cq}   & -- & Mất cả cụm ở mọi cách chọn term \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Một ví dụ không đại diện cả bộ: trên toàn bộ câu hỏi, char vẫn giữ 82 -- 84\% điểm với bỏ dấu và Telex
+    \item \textbf{Viết tắt là ngoại lệ}: term từ chỉ mất đúng một từ ghép, lại thường là từ phổ biến
+      (mất 19\% số term nhưng chỉ 16\% tổng IDF)
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ca tốt 1: lỗi nặng, term từ mất đáp án, char vẫn giữ}
+  \small
+  155 / 788 câu ở hỗn hợp nặng (đáp án từ top 10 rơi ra với term từ, vẫn ở top 10 với char).
+  \vspace{0.5em}
+
+  \textbf{Sạch:} Bảo vệ bí mật nhà nước ngành văn hóa, thể thao, du lịch trong thông tin liên lạc và thông tin đại chúng được quy định như thế nào?\\
+  \textbf{Lỗi:} \err{Baor} vệ bí \err{mât} \err{nhaf} \err{lước} ngành \err{van} hóa, thể thao, du lịch trong \err{thôbg} tin \err{niên} lạc và thông \err{tn} đại chúng \err{đc} \err{qđ} như thế \err{lào}?
+  \vspace{0.5em}
+
+  Hạng đáp án: từ 1 $\rightarrow$ \alert{20}; tiếng 1 $\rightarrow$ 1; char 1 $\rightarrow$ 1.
+  \begin{itemize}
+    \item Term từ mất 10 lượt term: \texttt{bảo\_vệ}, \texttt{bí\_mật}, \texttt{nhà\_nước}, \texttt{văn\_hóa}, \texttt{thông\_tin}, \dots
+    \item Tiếng và n-gram không bị lỗi vẫn khớp: \texttt{bí}, \texttt{ngành}, \texttt{thể thao}, \texttt{du lịch}, \texttt{đại chúng}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ca tốt 2: viết tắt, term từ bền hơn char}
+  \small
+  11 / 788 câu: char rơi khỏi top 10, term từ vẫn giữ.
+  \vspace{0.5em}
+
+  \textbf{Sạch:} Mức phạt khi sử dụng dịch vụ môi trường rừng không ký hợp đồng với Quỹ bảo vệ và phát triển rừng tỉnh được quy định như thế nào?\\
+  \textbf{Viết tắt:} Mức phạt khi sử dụng \err{dv} môi trường rừng \err{ko} ký \err{hđ} với Quỹ bảo vệ và phát triển rừng tỉnh được quy định như thế nào?
+  \vspace{0.5em}
+
+  Hạng đáp án: từ 1 $\rightarrow$ 2; tiếng 4 $\rightarrow$ \alert{13}; char 4 $\rightarrow$ \alert{13}.
+  \begin{itemize}
+    \item Trên toàn bộ test, viết tắt làm mất 19,4\% term từ, ít hơn các bộ đơn khác (khoảng 28 -- 30\%)
+    \item Term từ bị mất thường là từ phổ biến, IDF thấp (trung bình 3,68 so với khoảng 4,45)
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ca xấu 1: câu sạch, khớp đúng chữ nhưng sai nghĩa}
+  \small
+  316 / 788 câu sạch (term từ): tài liệu khác lên hạng 1, đáp án ở hạng 2 -- 10.
+  \vspace{0.5em}
+
+  \textbf{Câu hỏi:} Đi xe máy chuyển hướng không nhường quyền đi trước cho người đi bộ bị phạt bao nhiêu?
+  \begin{itemize}
+    \item Hạng 1: \textit{Điều 7. Xử phạt người điều khiển máy kéo, \alert{xe máy chuyên dùng}\dots}
+    \item Đáp án (hạng 2): \textit{Điều 6. Xử phạt người điều khiển xe mô tô, xe gắn máy (kể cả xe máy điện)\dots}
+  \end{itemize}
+  \vfill
+  Điều 7 chứa \texttt{xe\_máy} 9 lần, đáp án chỉ 4 lần vì luật gọi là ``xe mô tô, xe gắn máy''.
+\end{frame}
+
+\begin{frame}{Ca xấu 2: cả ba cách chọn term đều thất bại}
+  \small
+  90 / 788 câu sạch: cả ba đều không đưa đáp án vào top 10; 14 câu không vào top 100.
+  \vspace{0.5em}
+
+  \textbf{Lệch từ vựng:} ``Hồ sơ thành lập quán \alert{karaoke} bao gồm những gì?''
+  \begin{itemize}
+    \item Đáp án là ``Hồ sơ đề nghị cấp Giấy phép đủ điều kiện kinh doanh'' (54/2019/NĐ-CP, Điều 10),
+      không chứa chữ ``karaoke''
+  \end{itemize}
+  \textbf{Đáp án quá dài:} ``Năm 2020, mức phạt cho hành vi quẹt \alert{chân chống} xuống đường được quy định như thế nào?''
+  \begin{itemize}
+    \item Đáp án dài 12.417 ký tự, liệt kê hàng chục hành vi: phần khớp bị loãng
+  \end{itemize}
+  \vfill
+  Đổi cách chọn term không sửa được hai lỗi này.
+\end{frame}
+
