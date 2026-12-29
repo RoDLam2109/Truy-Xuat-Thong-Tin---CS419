@@ -1,66 +1,57 @@
-\begin{frame}{Cranfield: đánh giá trên bộ chuẩn}
-  \begin{itemize}
-    \item 1.400 tài liệu khí động học tiếng Anh, 225 câu hỏi, khoảng 7,2 đáp án mỗi câu
-    \item Term là từ (tách theo khoảng trắng, bỏ stopword, Porter stemming) hoặc char n-gram;
-      tiếng Anh không có nhánh “tiếng”
-    \item BM25 với tham số chốt trước: $k_1 = 1{,}2$, $b = 0{,}75$
-  \end{itemize}
+\begin{frame}{Cranfield: word BM25 tốt hơn char BM25}
+  \small
+  1.400 tài liệu tiếng Anh về khí động học, 225 câu hỏi, 7,2 đáp án / câu.
+  \vspace{0.6em}
+
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \footnotesize\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        BM25 & MAP & P & R & F1 \\
+        \midrule
+        word & \alert{\textbf{0,301}} & \textbf{0,050} & \textbf{0,743} & \textbf{0,091} \\
+        char & 0,265 & 0,047 & 0,701 & 0,085 \\
+        \midrule
+        word, bỏ stemming & 0,269 & 0,048 & 0,709 & 0,088 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Vì sao word tốt hơn?}
+      \begin{itemize}
+        \item Word có Porter stemming, đưa các dạng của một từ về cùng gốc: \emph{bodies} $\rightarrow$ \emph{body}
+        \item Bỏ stemming thì word chỉ còn ngang char
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+
+  \textbf{Ca tốt:} hỏi “\emph{heat transfer to a blunt \alert{body}\dots}”, đáp án viết “\emph{blunt \alert{bodies}}”.\\
+  Word xếp đáp án \textbf{hạng 1}, char hạng 11, word bỏ stemming hạng 14.
+  \vspace{0.6em}
+
+  \textbf{Ca xấu:} hỏi “\emph{\alert{acoustic} wave propagation}”, đáp án viết “\emph{\alert{sound} waves}”.\\
+  BM25 cần trùng đúng từ nên word chỉ xếp đáp án hạng 30.
   \vfill
-  \centering
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    Term & MAP & P & R & F1 \\
-    \midrule
-    Từ   & \textbf{0,301} & \textbf{0,050} & \textbf{0,743} & \textbf{0,091} \\
-    Char & 0,265 & 0,047 & 0,701 & 0,085 \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  \raggedright
-  Trên câu sạch, từ hơn char, cùng chiều với Zalo. Cranfield không có bộ nhiễu nên không đo độ bền.
+  Cả hai ngữ liệu đều cho thấy: câu hỏi gõ đúng thì \alert{word tốt nhất}.
 \end{frame}
 
 \section{Kết luận}
 
-\begin{frame}{Kết luận}
-  \begin{itemize}
-    \item \textbf{Câu sạch}: term là từ cho kết quả tốt nhất
-    \item \textbf{Câu có lỗi}: term là từ giảm mạnh nhất; tiếng và char ổn định hơn
-      \begin{itemize}
-        \item gõ sai, phát âm, lỗi hỗn hợp: char bền nhất
-        \item bỏ dấu, Telex: tiếng và char gần như ngang nhau
-        \item viết tắt: cả ba chỉ giảm nhẹ
-      \end{itemize}
-    \item \textbf{Nguyên nhân}: mỗi loại lỗi làm mất một lượng thông tin khác nhau, tùy đơn vị term
-  \end{itemize}
+\begin{frame}{Trả lời câu hỏi nghiên cứu}
+  \begin{description}[RQ1]
+    \item[RQ1] \textbf{Lỗi nào nặng nhất?} Với word BM25: bỏ dấu, Telex, gõ sai, phát âm đều tụt 25 – 26\%. Viết tắt chỉ 7\%
+    \item[RQ2] \textbf{Cách chọn term nào bền nhất?} \alert{Char}, cao nhất ở 7 / 8 bộ nhiễu: một lỗi chỉ làm mất vài n-gram, còn word mất cả từ ghép. Riêng bỏ dấu, Telex: tiếng tụt ngang char ($\approx$ 10\%). Ngoại lệ: viết tắt
+    \item[RQ3] \textbf{Lỗi tăng thì sao?} Char càng bỏ xa word. Ở 40\% lỗi, word BM25 mất 44\%, char BM25 mất 18\%
+  \end{description}
   \vfill
-  \chot{Char bền với lỗi nhưng chỉ mục lớn gấp khoảng 9 lần so với term từ.}
-\end{frame}
-
-\begin{frame}{Hạn chế và hướng phát triển}
-  \footnotesize
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      {\setbeamercolor{block title}{bg=errred, fg=white}\setbeamercolor{block body}{bg=errred!8}
-      \begin{block}{Hạn chế}
-        \begin{itemize}
-          \item Chỉ thử với BM25; chưa chắc đúng với mô hình khác
-          \item Nhiễu sinh theo quy tắc, không phải lỗi người dùng thật
-          \item Nhánh tiếng được thêm sau khi đã xem điểm test
-          \item Mỗi câu Zalo chỉ có khoảng 1 đáp án, có thể còn thiếu
-        \end{itemize}
-      \end{block}}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Hướng phát triển}
-        \begin{itemize}
-          \item Kết hợp điểm của term từ và char
-          \item Khôi phục dấu, sửa lỗi trước khi truy xuất
-          \item Mở rộng viết tắt trong câu truy vấn
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
+  \textbf{Nên dùng cách nào?}
+  \begin{itemize}
+    \item Câu hỏi gõ đúng: word BM25, cao nhất trên cả Zalo Legal và Cranfield
+    \item Người dùng hay gõ sai: char BM25, đổi lại chỉ mục lớn gấp $\approx$ 9 lần
+    \item Cần gọn nhẹ: tiếng, không cần công cụ tách từ, chỉ mục nhỏ
+  \end{itemize}
 \end{frame}
 
 \setcounter{section}{0} % tài liệu tham khảo không đánh số mục
@@ -70,6 +61,7 @@
     \item C. D. Manning, P. Raghavan, H. Schütze. \emph{Introduction to Information Retrieval}. Cambridge University Press, 2008.
     \item S. E. Robertson, S. Walker. Some simple effective approximations to the 2-Poisson model for probabilistic weighted retrieval. \emph{SIGIR}, 1994.
     \item S. Robertson, H. Zaragoza. The probabilistic relevance framework: BM25 and beyond. \emph{Foundations and Trends in IR}, 3(4):333–389, 2009.
+    \item K. Järvelin, J. Kekäläinen. Cumulated gain-based evaluation of IR techniques. \emph{ACM TOIS}, 20(4):422–446, 2002.
     \item P. McNamee, J. Mayfield. Character n-gram tokenization for European language text retrieval. \emph{Information Retrieval}, 7:73–97, 2004.
     \item PyVi: Python Vietnamese Toolkit, phiên bản 0.1.1. \url{https://pypi.org/project/pyvi/}
     \item GreenNode. zalo-ai-legal-text-retrieval-vn. \url{https://huggingface.co/datasets/GreenNode/zalo-ai-legal-text-retrieval-vn}

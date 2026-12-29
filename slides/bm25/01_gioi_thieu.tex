@@ -18,7 +18,12 @@
 
 \begin{frame}{Câu hỏi nghiên cứu và phạm vi}
   \alert{Cách chọn term ảnh hưởng thế nào đến độ bền của truy xuất khi câu truy vấn có lỗi?}
-  \vspace{1em}
+  \begin{itemize}
+    \item \textbf{RQ1}: Lỗi nào nặng nhất?
+    \item \textbf{RQ2}: Cách chọn term nào bền nhất?
+    \item \textbf{RQ3}: Lỗi tăng thì sao?
+  \end{itemize}
+  \vspace{0.3em}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
       \textbf{Thay đổi}
@@ -40,3 +45,56 @@
   \chot{\textbf{Độ bền}: điểm giảm bao nhiêu khi cùng một câu hỏi chuyển từ sạch sang có lỗi.}
 \end{frame}
 
+\begin{frame}{Dữ liệu: Zalo Legal}
+  \begin{itemize}
+    \item Nguồn: Zalo AI Challenge 2021 – Legal Text Retrieval, bản chuẩn hóa của GreenNode
+    \item Corpus: \alert{61.425 điều luật}, mỗi điều có tiêu đề và nội dung
+    \item Đáp án do người gán, trung bình 1,006 đáp án mỗi câu
+    \item Test \alert{788 câu} (đánh giá); validation 2.408 câu (chọn tham số); hai tập không trùng nhau
+  \end{itemize}
+  \vfill
+  \small \textbf{Ví dụ}: câu “Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?”
+  có đáp án \texttt{02/2018/tt-tandtc+3} (Thông tư 02/2018/TT-TANDTC, Điều 3).
+\end{frame}
+
+\begin{frame}{Các loại nhiễu dùng để kiểm thử}
+  \footnotesize
+  \begin{tabular}{@{}p{0.17\textwidth}p{0.59\textwidth}r@{}}
+    \toprule
+    Bộ & Cách tạo lỗi & Từ sai \\
+    \midrule
+    Bỏ dấu  & Bỏ toàn bộ dấu của một từ (\texttt{đường} $\rightarrow$ \texttt{duong}) & 20,0\% \\
+    Telex   & Thiếu, thừa phím dấu hoặc hiện nguyên phím, kiểu Telex hoặc VNI (\texttt{tòa} $\rightarrow$ \texttt{toaf}) & 20,0\% \\
+    Gõ sai  & Nhầm phím cạnh, thiếu, đảo, lặp chữ, dính từ & 20,0\% \\
+    Phát âm & Sai chính tả theo giọng Bắc hoặc Nam (\texttt{nào} $\rightarrow$ \texttt{lào}) & 19,8\% \\
+    Viết tắt & Viết tắt theo cụm (\texttt{quy định} $\rightarrow$ \texttt{qđ}) & 20,4\% \\
+    \midrule
+    Hỗn hợp nhẹ, vừa, nặng & Trộn Telex, gõ sai, phát âm, viết tắt & 10,7 / 20,7 / 40,4\% \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Sinh tự động từ cùng 788 câu test, giữ nguyên id: so được từng cặp sạch – lỗi
+    \item Cố định hạt giống; giữ nguyên số và từ đứng sau số; lỗi mức nhẹ nằm trong mức nặng
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ví dụ: một câu qua các bộ nhiễu}
+  \footnotesize
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Bộ & Câu truy vấn & \multicolumn{3}{c}{Hạng đáp án} \\
+       &              & từ & tiếng & char \\
+    \midrule
+    Sạch          & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào? & 1 & 1 & 1 \\
+    Bỏ dấu        & Tòa gia đình có thẩm quyền \err{xet} xử các \err{vu} án hình \err{su} nào? & 5 & 1 & 2 \\
+    Telex         & \err{Toaf} gia đình có \err{thảm} quyền xét xử các vụ án hình \err{sưj} nào? & 3 & 1 & 2 \\
+    Gõ sai        & Tòa gia đình có thẩm \err{qquyền} \err{xétxử} \err{ác} vụ án hình sự nào? & 2 & 1 & 1 \\
+    Phát âm       & Tòa gia đình có \err{thẫm} quyền xét xử \err{cát} vụ \err{áng} hình sự nào? & 1 & 1 & 1 \\
+    Viết tắt      & (câu này không có cụm viết tắt được) & 1 & 1 & 1 \\
+    Hỗn hợp nhẹ   & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự \err{lào}? & 1 & 1 & 1 \\
+    Hỗn hợp vừa   & Tòa gia đình có thẩm quyền xét xử \err{ácc} vụ án hình \err{xự} \err{lào}? & 1 & 1 & 1 \\
+    Hỗn hợp nặng  & \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}? & \alert{67} & 1 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}

@@ -1,282 +1,352 @@
+% Phần đánh giá: bản chỉ dùng BM25. Dữ liệu và bộ nhiễu ở phần 1, ba bước xử lý ở phần 4.
+\providecommand{\hi}[1]{\textcolor{errred}{\textbf{#1}}}  % mức tụt từ 25% trở lên
 \section{Đánh giá}
 
-\begin{frame}{Dữ liệu: Zalo Legal}
-  \begin{itemize}
-    \item Nguồn: Zalo AI Challenge 2021 – Legal Text Retrieval, bản chuẩn hóa của GreenNode
-    \item Corpus: \alert{61.425 điều luật}, mỗi điều có tiêu đề và nội dung
-    \item Đáp án do người gán, trung bình 1,006 đáp án mỗi câu
-    \item Test \alert{788 câu} (đánh giá); validation 2.408 câu (chọn tham số); hai tập không trùng nhau
-  \end{itemize}
-  \vfill
-  \small \textbf{Ví dụ}: câu “Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?”
-  có đáp án \texttt{02/2018/tt-tandtc+3} (Thông tư 02/2018/TT-TANDTC, Điều 3).
-\end{frame}
-
-\begin{frame}{Các loại nhiễu dùng để kiểm thử}
-  \footnotesize
-  \begin{tabular}{@{}p{0.17\textwidth}p{0.59\textwidth}r@{}}
-    \toprule
-    Bộ & Cách tạo lỗi & Từ sai \\
-    \midrule
-    Bỏ dấu  & Bỏ toàn bộ dấu của một từ (\texttt{đường} $\rightarrow$ \texttt{duong}) & 20,0\% \\
-    Telex   & Thiếu, thừa phím dấu hoặc hiện nguyên phím, kiểu Telex hoặc VNI (\texttt{tòa} $\rightarrow$ \texttt{toaf}) & 20,0\% \\
-    Gõ sai  & Nhầm phím cạnh, thiếu, đảo, lặp chữ, dính từ & 20,0\% \\
-    Phát âm & Sai chính tả theo giọng Bắc hoặc Nam (\texttt{nào} $\rightarrow$ \texttt{lào}) & 19,8\% \\
-    Viết tắt & Viết tắt theo cụm (\texttt{quy định} $\rightarrow$ \texttt{qđ}) & 20,4\% \\
-    \midrule
-    Hỗn hợp nhẹ, vừa, nặng & Trộn Telex, gõ sai, phát âm, viết tắt & 10,7 / 20,7 / 40,4\% \\
-    \bottomrule
-  \end{tabular}
+\begin{frame}{Độ đo}
+  \small
+  $R$: tập tài liệu đúng; $SR$: danh sách trả về (tối đa 100); $r_i$: hạng của tài liệu đúng thứ $i$.
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \textbf{Có tìm được đáp án không?}\\
+      {\footnotesize Không xét thứ tự, tính trên 100 kết quả}
+      \[ P = \frac{|SR \cap R|}{|SR|} \qquad R = \frac{|SR \cap R|}{|R|} \]
+      \[ F_1 = \frac{2PR}{P+R} \]
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Đáp án có đứng cao không?}\\
+      {\footnotesize Có xét thứ tự}
+      \[ nDCG@10 = \frac{\sum_{r_i \le 10} 1/\log_2(r_i+1)}{\text{DCG của xếp hạng hoàn hảo}} \]
+      \[ MRR@10 = \frac{1}{r_1}\ (r_1 \le 10) \qquad AP = \frac{1}{|R|}\sum_{i} \frac{i}{r_i} \]
+      {\footnotesize MAP là trung bình AP, tính trên 100 kết quả}
+    \end{column}
+  \end{columns}
   \vfill
   \begin{itemize}
-    \item Sinh tự động từ cùng 788 câu test, giữ nguyên id: so được từng cặp sạch – lỗi
-    \item Cố định hạt giống; giữ nguyên số và từ đứng sau số; lỗi mức nhẹ nằm trong mức nặng
+    \item \alert{nDCG@10 là độ đo chính}, cũng dùng để chọn tham số
+    \item Zalo Legal có $\approx$ 1 đáp án mỗi câu nên $P \approx 0{,}01$; P và F1 có ý nghĩa hơn trên Cranfield
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Ví dụ: một câu qua các bộ nhiễu}
-  \footnotesize
-  \begin{tabular}{@{}llccc@{}}
-    \toprule
-    Bộ & Câu truy vấn & \multicolumn{3}{c}{Hạng đáp án} \\
-       &              & từ & tiếng & char \\
-    \midrule
-    Sạch          & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào? & 1 & 1 & 1 \\
-    Bỏ dấu        & Tòa gia đình có thẩm quyền \err{xet} xử các \err{vu} án hình \err{su} nào? & 5 & 1 & 2 \\
-    Telex         & \err{Toaf} gia đình có \err{thảm} quyền xét xử các vụ án hình \err{sưj} nào? & 3 & 1 & 2 \\
-    Gõ sai        & Tòa gia đình có thẩm \err{qquyền} \err{xétxử} \err{ác} vụ án hình sự nào? & 2 & 1 & 1 \\
-    Phát âm       & Tòa gia đình có \err{thẫm} quyền xét xử \err{cát} vụ \err{áng} hình sự nào? & 1 & 1 & 1 \\
-    Viết tắt      & (câu này không có cụm viết tắt được) & 1 & 1 & 1 \\
-    Hỗn hợp nhẹ   & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự \err{lào}? & 1 & 1 & 1 \\
-    Hỗn hợp vừa   & Tòa gia đình có thẩm quyền xét xử \err{ácc} vụ án hình \err{xự} \err{lào}? & 1 & 1 & 1 \\
-    Hỗn hợp nặng  & \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}? & \alert{67} & 1 & 1 \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-\begin{frame}{Bước 1: chuẩn hóa và tách term}
-  Chuẩn hóa: Unicode NFC $\rightarrow$ chữ thường $\rightarrow$ gộp khoảng trắng. Giữ dấu, số, dấu câu.
-  Sau đó tách term theo ba cách.
+\begin{frame}{Ví dụ tính nDCG@10, MRR và MAP}
+  \small
+  Câu hỏi có \alert{2 đáp án}: \emph{Thẩm quyền thành lập hội đồng thẩm định đề án đóng cửa mỏ khoáng sản được quy định như thế nào?}
   \vspace{0.5em}
 
-  \footnotesize
-  \textbf{Sạch}
-  \begin{itemize}
-    \item Từ (9): \texttt{tòa, gia\_đình, có, thẩm\_quyền, xét\_xử, vụ, án, hình\_sự, nào}
-    \item Tiếng (13): \texttt{tòa, gia, đình, có, thẩm, quyền, xét, xử, vụ, án, hình, sự, nào}
-    \item Char (87 n-gram, 77 trong từ vựng): \texttt{\textvisiblespace tò, tòa, òa\textvisiblespace, \textvisiblespace tòa}, \dots
-  \end{itemize}
-  \textbf{Hỗn hợp nặng} (đỏ: không có trong từ vựng)
-  \begin{itemize}
-    \item Từ (7/12 còn dùng được): \texttt{\err{yòa}, gia, \err{đìnhcó}, thẩm\_quyền, xét, \err{xư3}, \err{ácc}, vụ, án, hình, \err{xự}, lào}
-    \item Tiếng (8/13 còn dùng được): \texttt{\err{yòa}, gia, \err{đìnhcó}, thẩm, quyền, xét, \err{xư3}, \err{ácc}, vụ, án, hình, \err{xự}, lào}
-    \item Char (60/93 còn dùng được): \texttt{\textvisiblespace yò, yòa, òa\textvisiblespace, \textvisiblespace yòa}, \dots
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Bước 2: lập chỉ mục và đưa vào BM25}
-  Mỗi cách chọn term có một chỉ mục riêng. $k_1, b$ chọn riêng trên 2.408 câu validation sạch (nDCG@10).
-  \vspace{0.5em}
-
-  \footnotesize\centering
-  \begin{tabular}{@{}lrrr@{}}
+  {\centering\renewcommand{\arraystretch}{1.9}
+  \begin{tabular}{@{}lcc@{}}
     \toprule
-    & Từ & Tiếng & Char \\
+    & \textbf{word BM25}: đáp án ở hạng 1 và 3 & \textbf{char BM25}: đáp án ở hạng 2 và 6 \\
     \midrule
-    Kích thước (tài liệu $\times$ term) & 61.425 $\times$ 16.498 & 61.425 $\times$ 6.975 & 61.425 $\times$ 111.181 \\
-    Số thẻ & 4,75 triệu & 6,17 triệu & 44,7 triệu \\
-    Ma trận TF & 38 MB & 50 MB & 358 MB \\
-    $(k_1, b)$ & (0,9; 0,75) & (1,5; 0,9) & (0,9; 0,9) \\
-    \midrule
-    Term ví dụ & \texttt{hình\_sự} & \texttt{hình} & \texttt{hình} \\
-    DF & 1.930 & 14.185 & 14.185 \\
-    Hai thẻ đầu & \shortstack[r]{(\texttt{01/2010/tt-byt+5}, 1)\\(\texttt{01/2011/qh13+37}, 1)}
-      & \shortstack[r]{(\texttt{01/2009/tt-bnn+6}, 1)\\(\texttt{01/2009/tt-bnn+7}, 3)}
-      & \shortstack[r]{(\texttt{01/2009/tt-bnn+6}, 1)\\(\texttt{01/2009/tt-bnn+7}, 3)} \\
-    TF trong đáp án & 4 & 4 & 4 \\
-    Trọng số BM25 trong đáp án & 5,88 & 3,20 & 2,57 \\
+    MRR@10 & $\dfrac{1}{1} = \mathbf{1}$ & $\dfrac{1}{2} = \mathbf{0{,}5}$ \\
+    MAP & $\dfrac{1}{2}\left(\dfrac{1}{1} + \dfrac{2}{3}\right) = \mathbf{0{,}833}$ & $\dfrac{1}{2}\left(\dfrac{1}{2} + \dfrac{2}{6}\right) = \mathbf{0{,}417}$ \\
+    nDCG@10 & $\dfrac{1/\log_2 2 + 1/\log_2 4}{1/\log_2 2 + 1/\log_2 3} = \dfrac{1{,}5}{1{,}631} = \mathbf{0{,}920}$ & $\dfrac{1/\log_2 3 + 1/\log_2 7}{1/\log_2 2 + 1/\log_2 3} = \dfrac{0{,}987}{1{,}631} = \mathbf{0{,}605}$ \\
     \bottomrule
-  \end{tabular}
-\end{frame}
-
-\begin{frame}{Bước 3: xử lý câu truy vấn}
-  Câu “Tòa gia đình\dots”, đáp án \texttt{02/2018/tt-tandtc+3}. Cộng dồn điểm theo từng term, lấy top 100.
-  \vspace{0.5em}
-
-  \small\centering
-  \begin{tabular}{@{}llrrrr@{}}
-    \toprule
-    Term & Câu & Term dùng được & Tài liệu có điểm & Điểm đáp án & Hạng \\
-    \midrule
-    Từ    & sạch & 9  & 46.954 & 42,10  & 1 \\
-          & lỗi  & 7  & 19.818 & 13,02  & \alert{67} \\
-    Tiếng & sạch & 13 & 56.379 & 38,46  & 1 \\
-          & lỗi  & 8  & 47.988 & 19,32  & 1 \\
-    Char  & sạch & 75 khác nhau & 61.233 & 167,62 & 1 \\
-          & lỗi  & 59 khác nhau & 60.901 & 117,72 & 1 \\
-    \bottomrule
-  \end{tabular}
+  \end{tabular}\par}
   \vfill
-  \raggedright
   \begin{itemize}
-    \item Term là từ: đáp án mất hơn hai phần ba điểm, \texttt{01/2019/tt-vkstc+11} (21,43) lên hạng 1
-    \item Điểm chỉ so được trong cùng một cách chọn term
+    \item \textbf{MRR} chỉ xét đáp án đầu tiên: word được điểm tối đa dù đáp án thứ hai ở hạng 3
+    \item \textbf{MAP} xét mọi đáp án, nhưng trừ mạnh khi hạng thấp
+    \item \textbf{nDCG@10} xét mọi đáp án trong top 10 và trừ nhẹ dần theo hạng $\Rightarrow$ \alert{dùng nDCG@10 để đánh giá}
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Kết quả trên 788 câu test}
-  \small\centering
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    Câu sạch & nDCG@10 & MAP & P & R & F1 \\
-    \midrule
-    Từ    & \textbf{0,656} & \textbf{0,597} & 0,0097 & \textbf{0,968} & 0,0193 \\
-    Tiếng & 0,601 & 0,543 & 0,0096 & 0,956 & 0,0190 \\
-    Char  & 0,631 & 0,573 & 0,0096 & 0,952 & 0,0189 \\
-    \bottomrule
-  \end{tabular}
+\begin{frame}{Ví dụ: vì sao nDCG lấy 10, còn P, R, F1 lấy 100?}
+  \small
+  Một câu thật ở mức 40\% lỗi, có 1 đáp án: \emph{coong chứng viên nữ đg mang thai cos đượt miễng thham gia bôif dưỡng nghiệp vụ tronf năm hay không?}\\
+  Ô \textcolor{uitblue}{\textbf{xanh}} là vị trí của đáp án trong danh sách trả về:
+  \vspace{0.2em}
+
+  {\centering
+  \begin{tikzpicture}[font=\footnotesize, yscale=0.88]
+    \node[anchor=west] at (0,0.00) {char BM25};
+    \draw[fill=uitblue, draw=white, line width=0.8pt] (2.50,-0.23) rectangle (2.92,0.23);
+    \node[white, font=\scriptsize\bfseries] at (2.71,0.00) {1};
+    \draw[fill=black!8, draw=white, line width=0.8pt] (2.92,-0.23) rectangle (3.34,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (3.34,-0.23) rectangle (3.76,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (3.76,-0.23) rectangle (4.18,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (4.18,-0.23) rectangle (4.60,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (4.60,-0.23) rectangle (5.02,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.02,-0.23) rectangle (5.44,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.44,-0.23) rectangle (5.86,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.86,-0.23) rectangle (6.28,0.23);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (6.28,-0.23) rectangle (6.70,0.23);
+    \fill[black!4] (6.82,-0.23) rectangle (10.42,0.23);
+    \node at (11.42,0.00) {1}; \node at (12.77,0.00) {1};
+    \node[anchor=west] at (0,-0.85) {tiếng BM25};
+    \draw[fill=black!8, draw=white, line width=0.8pt] (2.50,-1.08) rectangle (2.92,-0.62);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (2.92,-1.08) rectangle (3.34,-0.62);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (3.34,-1.08) rectangle (3.76,-0.62);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (3.76,-1.08) rectangle (4.18,-0.62);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (4.18,-1.08) rectangle (4.60,-0.62);
+    \draw[fill=uitblue, draw=white, line width=0.8pt] (4.60,-1.08) rectangle (5.02,-0.62);
+    \node[white, font=\scriptsize\bfseries] at (4.81,-0.85) {6};
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.02,-1.08) rectangle (5.44,-0.62);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.44,-1.08) rectangle (5.86,-0.62);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.86,-1.08) rectangle (6.28,-0.62);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (6.28,-1.08) rectangle (6.70,-0.62);
+    \fill[black!4] (6.82,-1.08) rectangle (10.42,-0.62);
+    \node at (11.42,-0.85) {0,356}; \node at (12.77,-0.85) {1};
+    \node[anchor=west] at (0,-1.70) {word BM25};
+    \draw[fill=black!8, draw=white, line width=0.8pt] (2.50,-1.93) rectangle (2.92,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (2.92,-1.93) rectangle (3.34,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (3.34,-1.93) rectangle (3.76,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (3.76,-1.93) rectangle (4.18,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (4.18,-1.93) rectangle (4.60,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (4.60,-1.93) rectangle (5.02,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.02,-1.93) rectangle (5.44,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.44,-1.93) rectangle (5.86,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (5.86,-1.93) rectangle (6.28,-1.47);
+    \draw[fill=black!8, draw=white, line width=0.8pt] (6.28,-1.93) rectangle (6.70,-1.47);
+    \fill[black!4] (6.82,-1.93) rectangle (10.42,-1.47);
+    \fill[uitblue] (7.18,-1.93) rectangle (7.60,-1.47); \node[white, font=\scriptsize\bfseries] at (7.39,-1.70) {20};
+    \node at (11.42,-1.70) {\alert{0}}; \node at (12.77,-1.70) {\alert{1}};
+    \draw[uitnavy, dashed, thick] (6.76,.4) -- (6.76,-2.00);
+    \node[font=\scriptsize] at (4.60,.62) {\textbf{hạng 1 – 10}: trang đầu};
+    \node[font=\scriptsize] at (8.62,.62) {hạng 11 – 100};
+    \node[font=\small\bfseries] at (11.42,.62) {nDCG@10}; \node[font=\small\bfseries] at (12.77,.62) {R};
+    \draw[decorate, decoration={brace, mirror, amplitude=4pt}, thick] (2.50,-2.05) -- (6.70,-2.05) node[midway, below=5pt, font=\scriptsize] {nDCG chỉ xét phần này};
+    \draw[decorate, decoration={brace, mirror, amplitude=4pt}, thick] (2.50,-2.72) -- (10.42,-2.72) node[midway, below=5pt, font=\scriptsize] {P, R, F1 xét cả 100 kết quả};
+  \end{tikzpicture}\par}
+  \vfill
+  \begin{itemize}
+    \item \textbf{nDCG lấy 10}: đáp án ở hạng 20 thì người dùng khó thấy, nên được 0 điểm
+    \item \textbf{P, R, F1 lấy 100}: chỉ hỏi hệ có tìm được đáp án không, nên hạng 1 hay hạng 20 đều như nhau
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Quy trình đánh giá}
+  \small
+  \begin{enumerate}
+    \item Chọn tham số trên \alert{validation sạch} (2.408 câu) cho từng cách chọn term: word, tiếng, char
+    \item Chạy BM25 với 3 cách chọn term trên cùng tập test (788 câu): câu sạch và 8 bộ nhiễu
+    \item Chấm điểm, tính độ tụt rồi so sánh 3 cách chọn term
+  \end{enumerate}
+  \vspace{0.4em}
+  \textbf{Độ tụt}, tính trên từng cặp câu sạch – câu nhiễu:
+  \[ \text{tụt} = \text{nDCG sạch} - \text{nDCG nhiễu}, \qquad \text{tụt \%} = \text{tụt} \,/\, \text{nDCG sạch} \]
+  {\centering
+    \begin{tabular}{@{}l@{}}\textbf{Ví dụ}: nDCG@10,\\ hỗn hợp 40\% lỗi\end{tabular}\qquad
+    \footnotesize
+    \begin{tabular}{@{}lcccc@{}}
+      \toprule
+      Hệ & Sạch & Nhiễu & Tụt & Tụt \% \\
+      \midrule
+      word BM25  & \textbf{0,656} & 0,367 & 0,289 & 44\% \\
+      tiếng BM25 & 0,601 & 0,439 & 0,162 & 27\% \\
+      char BM25  & 0,631 & \textbf{0,518} & \textbf{0,113} & \textbf{18\%} \\
+      \bottomrule
+    \end{tabular}\par}
+  \begin{itemize}
+    \item Word cao nhất trên câu sạch nhưng tụt nhiều nhất, còn \alert{char tụt ít nhất}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Câu sạch: word BM25 tốt nhất}
+  \small
+  Cùng dùng BM25, chỉ khác cách chọn term (788 câu test):
   \vspace{0.8em}
 
-  \scriptsize
+  {\centering\renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Hệ & nDCG@10 & MRR@10 & MAP & P & R & F1 \\
+    \midrule
+    word BM25  & \alert{\textbf{0,656}} & \textbf{0,593} & \textbf{0,597} & 0,010 & \textbf{0,968} & 0,019 \\
+    tiếng BM25 & 0,601 & 0,536 & 0,543 & 0,010 & 0,956 & 0,019 \\
+    char BM25  & 0,631 & 0,569 & 0,573 & 0,010 & 0,952 & 0,019 \\
+    \bottomrule
+  \end{tabular}\par}
+  \vfill
+  \begin{itemize}
+    \item \alert{Word cao nhất} ở nDCG@10, MRR@10, MAP và R; char thứ hai theo nDCG@10, tiếng thấp nhất
+    \item P và F1 bằng nhau vì mỗi câu chỉ có $\approx$ 1 đáp án trong 100 kết quả
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Câu sạch: vì sao word BM25 tốt nhất?}
+  \small
+  Word giữ nguyên từ ghép. Tiếng và char \alert{tách rời từ ghép} nên dễ khớp nhầm.
+  \vspace{0.5em}
+
+  \textbf{Word và char:} \emph{Nhiệm kỳ của thẩm phán là bao nhiêu năm?}
+  \vspace{0.2em}
+
+  {\footnotesize
+  \begin{tabular}{@{}p{0.13\textwidth}p{0.33\textwidth}p{0.45\textwidth}@{}}
+    \toprule
+    & \textbf{Đáp án} & \textbf{Tài liệu sai} \\
+    \midrule
+    Nội dung & có “nhiệm kỳ” 3 lần & không có “nhiệm kỳ”, chỉ có “bổ \alert{nhiệm}”, “\alert{kỳ} thi” \\
+    char & 96,47 điểm (hạng 2) & 97,52 điểm (\alert{hạng 1}) \\
+    word & \textbf{20,29 điểm (hạng 1)} & 10,78 điểm \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.8em}
+
+  \textbf{Word và tiếng:} \emph{Hóa đơn điện tử được hiểu như thế nào?}
+  \begin{itemize}
+    \item Word xếp đáp án \textbf{hạng 1}, tiếng xếp \alert{hạng 5}
+    \item Tiếng đưa lên hạng 1 một thông tư về dữ liệu biển, không có “hóa đơn”, chỉ có “chuẩn \alert{hóa}”
+  \end{itemize}
+  \vfill
+  Cả kho có 2.343 điều luật chứa đủ hai tiếng \texttt{hóa} và \texttt{đơn}, nhưng chỉ \alert{571} điều có từ \texttt{hóa\_đơn}. Dùng word thì loại được phần khớp nhầm này.
+\end{frame}
+
+\begin{frame}{Câu nhiễu: char BM25 tốt nhất}
+  \small
+  nDCG@10 trên câu sạch và 8 bộ nhiễu, in đậm là điểm cao nhất mỗi cột:
+  \vspace{0.8em}
+
+  {\centering\footnotesize\renewcommand{\arraystretch}{1.4}
   \begin{tabular}{@{}lccccccccc@{}}
     \toprule
-    nDCG@10 & Sạch & Bỏ dấu & Telex & Gõ sai & Phát âm & Viết tắt & HH 10\% & 20\% & 40\% \\
+    & & \multicolumn{5}{c}{Lỗi đơn ($\approx$ 20\% số từ)} & \multicolumn{3}{c}{Hỗn hợp} \\
+    \cmidrule(lr){3-7} \cmidrule(l){8-10}
+    Hệ & Sạch & Bỏ dấu & Telex & Gõ sai & Phát âm & Viết tắt & 10\% & 20\% & 40\% \\
     \midrule
-    Từ    & \textbf{0,656} & 0,491 & 0,493 & 0,484 & 0,482 & \textbf{0,611} & 0,593 & 0,535 & 0,367 \\
-    Tiếng & 0,601 & 0,541 & 0,544 & 0,522 & 0,503 & 0,568 & 0,559 & 0,525 & 0,439 \\
-    Char  & 0,631 & \textbf{0,569} & \textbf{0,566} & \textbf{0,603} & \textbf{0,566} & 0,595 & \textbf{0,604} & \textbf{0,583} & \textbf{0,518} \\
+    word BM25  & \textbf{0,656} & 0,491 & 0,493 & 0,484 & 0,482 & \textbf{0,611} & 0,593 & 0,535 & 0,367 \\
+    tiếng BM25 & 0,601 & 0,541 & 0,544 & 0,522 & 0,503 & 0,568 & 0,559 & 0,525 & 0,439 \\
+    char BM25  & 0,631 & \textbf{0,569} & \textbf{0,566} & \textbf{0,603} & \textbf{0,566} & 0,595 & \textbf{0,604} & \textbf{0,583} & \textbf{0,518} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}\par}
   \vfill
-  \small\raggedright
   \begin{itemize}
-    \item Câu sạch: từ cao nhất. Ở 40\% lỗi: từ giảm 44\%, tiếng 27\%, char 18\%
-    \item Mỗi câu chỉ có khoảng 1 đáp án nên P, F1 gần như không phân biệt được
+    \item \alert{Char cao nhất ở 7 / 8 bộ nhiễu}
+    \item Ngoại lệ duy nhất là viết tắt: word vẫn cao nhất
+    \item Ở 4 lỗi đơn còn lại và mức 40\%, word còn thấp hơn cả tiếng
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Vì sao độ bền khác nhau? Đo lượng thông tin còn lại}
-  Phần điểm BM25 của đáp án còn giữ được khi câu bị lỗi (trong ngoặc: nDCG@10 giảm bao nhiêu \%).
-  \vspace{0.8em}
-
-  \small\centering
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Bộ nhiễu & Từ & Tiếng & Char \\
-    \midrule
-    Bỏ dấu        & 71\% (25) & 82\% (10) & 83\% (10) \\
-    Telex         & 72\% (25) & 81\% (10) & 82\% (10) \\
-    Gõ sai        & 69\% (26) & 79\% (13) & \textbf{84\%} (4) \\
-    Phát âm       & 69\% (26) & 78\% (16) & \textbf{83\%} (10) \\
-    Viết tắt      & \textbf{89\%} (7) & 87\% (6) & 88\% (6) \\
-    Hỗn hợp 40\%  & 53\% (44) & 63\% (27) & \textbf{68\%} (18) \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  \raggedright
-  \chot{Nhìn chung, cách chọn term nào giữ được nhiều điểm của đáp án hơn thì \textbf{bền hơn}.}
-\end{frame}
-
-\begin{frame}{Lý do 1: một lỗi lan rộng đến đâu}
-  Các bộ đơn làm sai khoảng 20\% số từ (tiếng) của câu, nhưng tỉ lệ term bị mất khác nhau:
-  \vspace{0.8em}
-
-  \begin{tabular}{@{}llp{0.55\textwidth}@{}}
-    \toprule
-    Term & Mất (trừ viết tắt) & Cơ chế \\
-    \midrule
-    Từ    & 28 – 30\% & Sai một tiếng là mất cả từ ghép: \texttt{hình xự} làm mất \texttt{hình\_sự} \\
-    Tiếng & 19 – 22\% & Lỗi tới đâu mất tới đó: \texttt{hình xự} vẫn còn \texttt{hình} \\
-    Char  & 15 – 18\% & Tiếng bị sai vẫn có thể còn vài n-gram đúng \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  Ngoài ra lỗi còn tạo term sai, có thể khớp nhầm tài liệu khác. Ở hỗn hợp 40\%, term mới chiếm
-  39\% câu (từ), 17\% (tiếng và char). Ảnh hưởng riêng của phần này chưa được tách ra đo.
-\end{frame}
-
-\begin{frame}{Lý do 2: mỗi loại lỗi phá chữ theo một kiểu}
-  \footnotesize
-  \begin{tabular}{@{}llcp{0.42\textwidth}@{}}
-    \toprule
-    Loại lỗi & Ví dụ & n-gram còn chung & Hệ quả \\
-    \midrule
-    Bỏ dấu   & \texttt{xét} $\rightarrow$ \texttt{xet}      & 0 / 6 & Tiếng ngắn, đổi nguyên âm là hỏng gần hết: char gần như ngang tiếng \\
-    Telex    & \texttt{thẩm} $\rightarrow$ \texttt{thảm}    & 1 / 9 & Giống bỏ dấu \\
-    Gõ sai   & \texttt{quyền} $\rightarrow$ \texttt{qquyền} & 9 / 12 & Phần lớn chữ còn nguyên: char bền nhất \\
-    Phát âm  & \texttt{nào} $\rightarrow$ \texttt{lào}      & 1 / 6 & Đổi phụ âm đầu, phần vần còn lại có thể vẫn khớp \\
-    Viết tắt & \texttt{cơ quan} $\rightarrow$ \texttt{cq}   & – & Mất cả cụm ở mọi cách chọn term \\
-    \bottomrule
-  \end{tabular}
-  \vfill
-  \begin{itemize}
-    \item Một ví dụ không đại diện cả bộ: trên toàn bộ câu hỏi, char vẫn giữ 82 – 84\% điểm với bỏ dấu và Telex
-    \item \textbf{Viết tắt là ngoại lệ}: term từ chỉ mất đúng một từ ghép, lại thường là từ phổ biến
-      (mất 19\% số term nhưng chỉ 16\% tổng IDF)
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Ca tốt 1: lỗi nặng, term từ mất đáp án, char vẫn giữ}
+\begin{frame}{Câu nhiễu: vì sao char BM25 tốt nhất?}
   \small
-  155 / 788 câu ở hỗn hợp nặng (đáp án từ top 10 rơi ra với term từ, vẫn ở top 10 với char).
-  \vspace{0.5em}
+  Một lỗi gõ làm word mất \textbf{cả từ ghép}, còn char chỉ mất \textbf{vài mảnh}:
+  \vspace{0.3em}
 
-  \textbf{Sạch:} Bảo vệ bí mật nhà nước ngành văn hóa, thể thao, du lịch trong thông tin liên lạc và thông tin đại chúng được quy định như thế nào?\\
+  {\centering
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & Câu sạch: thẩm quyền & Câu lỗi: thẩm \alert{qquyền} \\
+    \midrule
+    word & \texttt{thẩm\_quyền} & \texttt{thẩm}, \texttt{qquyền}: \alert{không còn khớp} \\
+    char & 21 mảnh & \textbf{còn khớp 18 / 21 mảnh} \\
+    \bottomrule
+  \end{tabular}\par}
+  \vspace{0.6em}
+
+  Trên cả 788 câu test:
+  \vspace{0.1em}
+
+  {\centering
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Term của câu hỏi bị mất} & \multicolumn{2}{c}{nDCG@10 tụt so với câu sạch} \\
+    \cmidrule(lr){2-3} \cmidrule(l){4-5}
+    Lỗi & word & char & word & char \\
+    \midrule
+    Bỏ dấu, Telex, gõ sai, phát âm & 28 – 30\% & 15 – 18\% & 25 – 26\% & \alert{4 – 10\%} \\
+    Viết tắt & 19\% & 20\% & 7\%  & 6\% \\
+    \bottomrule
+  \end{tabular}\par}
+  \vfill
+  \begin{itemize}
+    \item Lỗi càng nhiều, char càng bỏ xa: ở 40\% lỗi, word mất 44\% điểm, char chỉ mất \alert{18\%}
+    \item Viết tắt: char mất mảnh nhiều như word nên không còn lợi thế, word vẫn cao nhất
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ngoại lệ: vì sao viết tắt thì word BM25 vẫn tốt nhất?}
+  \small
+  \textbf{Ví dụ thật} \quad Sạch: Tiêu chuẩn \textbf{người} làm công tác thư viện công cộng cấp tỉnh \textbf{được quy định} như thế nào?\\
+  Viết tắt: Tiêu chuẩn \hi{ng} làm công tác thư viện công cộng cấp tỉnh \hi{đc qđ} như thế nào?
+  \vspace{0.4em}
+
+  {\centering\footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    & word BM25 & char BM25 \\
+    \midrule
+    Hạng đáp án, sạch $\rightarrow$ viết tắt  & \textbf{1 $\rightarrow$ 1} & 1 $\rightarrow$ \alert{4} \\
+    Điểm đáp án, sạch $\rightarrow$ viết tắt  & 25,96 $\rightarrow$ 23,45 & 158,68 $\rightarrow$ 135,02 \\
+    \midrule
+    nDCG@10 cả 788 câu, sạch $\rightarrow$ viết tắt & 0,656 $\rightarrow$ \textbf{0,611} & 0,631 $\rightarrow$ 0,595 \\
+    Term bị mất: viết tắt (4 lỗi đơn khác) & \alert{19\%} (28 – 30\%) & 20\% (15 – 18\%) \\
+    \bottomrule
+  \end{tabular}\par}
+  \vfill
+  \begin{itemize}
+    \item \textbf{Word mất ít}: từ hay bị viết tắt là từ phổ biến (\emph{được, quy định, không}), vốn ít điểm. Từ quan trọng như \texttt{thư\_viện} vẫn còn nguyên
+    \item \textbf{Char mất nhiều hơn}: gõ sai vẫn còn vài mảnh đúng, còn \emph{quy định} $\rightarrow$ \emph{qđ} thì mất sạch mảnh
+    \item Hai cách tụt gần bằng nhau, nên word giữ được lợi thế có sẵn từ câu sạch
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ca tốt: word mất đáp án, char vẫn giữ}
+  \small
+  \textbf{Sạch:} Bảo vệ bí mật nhà nước ngành văn hóa, thể thao, du lịch trong thông tin liên lạc và thông tin đại chúng được quy định như thế nào?\\[3pt]
   \textbf{Lỗi:} \err{Baor} vệ bí \err{mât} \err{nhaf} \err{lước} ngành \err{van} hóa, thể thao, du lịch trong \err{thôbg} tin \err{niên} lạc và thông \err{tn} đại chúng \err{đc} \err{qđ} như thế \err{lào}?
-  \vspace{0.5em}
+  \vspace{0.3em}
 
-  Hạng đáp án: từ 1 $\rightarrow$ \alert{20}; tiếng 1 $\rightarrow$ 1; char 1 $\rightarrow$ 1.
-  \begin{itemize}
-    \item Term từ mất 10 lượt term: \texttt{bảo\_vệ}, \texttt{bí\_mật}, \texttt{nhà\_nước}, \texttt{văn\_hóa}, \texttt{thông\_tin}, \dots
-    \item Tiếng và n-gram không bị lỗi vẫn khớp: \texttt{bí}, \texttt{ngành}, \texttt{thể thao}, \texttt{du lịch}, \texttt{đại chúng}
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Ca tốt 2: viết tắt, term từ bền hơn char}
-  \small
-  11 / 788 câu: char rơi khỏi top 10, term từ vẫn giữ.
-  \vspace{0.5em}
-
-  \textbf{Sạch:} Mức phạt khi sử dụng dịch vụ môi trường rừng không ký hợp đồng với Quỹ bảo vệ và phát triển rừng tỉnh được quy định như thế nào?\\
-  \textbf{Viết tắt:} Mức phạt khi sử dụng \err{dv} môi trường rừng \err{ko} ký \err{hđ} với Quỹ bảo vệ và phát triển rừng tỉnh được quy định như thế nào?
-  \vspace{0.5em}
-
-  Hạng đáp án: từ 1 $\rightarrow$ 2; tiếng 4 $\rightarrow$ \alert{13}; char 4 $\rightarrow$ \alert{13}.
-  \begin{itemize}
-    \item Trên toàn bộ test, viết tắt làm mất 19,4\% term từ, ít hơn các bộ đơn khác (khoảng 28 – 30\%)
-    \item Term từ bị mất thường là từ phổ biến, IDF thấp (trung bình 3,68 so với khoảng 4,45)
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Ca xấu 1: câu sạch, khớp đúng chữ nhưng sai nghĩa}
-  \small
-  316 / 788 câu sạch (term từ): tài liệu khác lên hạng 1, đáp án ở hạng 2 – 10.
-  \vspace{0.5em}
-
-  \textbf{Câu hỏi:} Đi xe máy chuyển hướng không nhường quyền đi trước cho người đi bộ bị phạt bao nhiêu?
-  \begin{itemize}
-    \item Hạng 1: \textit{Điều 7. Xử phạt người điều khiển máy kéo, \alert{xe máy chuyên dùng}\dots}
-    \item Đáp án (hạng 2): \textit{Điều 6. Xử phạt người điều khiển xe mô tô, xe gắn máy (kể cả xe máy điện)\dots}
-  \end{itemize}
+  \begin{columns}[T]
+    \begin{column}{0.4\textwidth}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        Hạng đáp án & Sạch & Lỗi \\
+        \midrule
+        word BM25  & 1 & \hi{20} \\
+        tiếng BM25 & 1 & \textbf{1} \\
+        char BM25  & 1 & \textbf{1} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      \begin{itemize}
+        \item \texttt{thể thao}, \texttt{du lịch}, \texttt{đại chúng} gõ đúng: \textbf{word và char đều giữ}
+        \item Khác nhau ở từ ghép \alert{sai một nửa}: \err{Baor} vệ, bí \err{mât}, \err{van} hóa, \err{niên} lạc
+        \begin{itemize}
+          \item Word mất cả từ: 0 điểm
+          \item Char vẫn khớp nửa đúng: vệ, bí, hóa, lạc
+        \end{itemize}
+        \item Điểm BM25 của đáp án: word còn 41\% (41,9 $\rightarrow$ 17,2), char còn \alert{75\%} (337 $\rightarrow$ 252)
+      \end{itemize}
+    \end{column}
+  \end{columns}
   \vfill
-  \chot{Điều 7 chứa \texttt{xe\_máy} 9 lần, đáp án chỉ 4 lần vì luật gọi là “xe mô tô, xe gắn máy”.}
+  Ở hỗn hợp 40\%, có \alert{155 / 788 câu} word rơi khỏi top 10 còn char vẫn giữ trong top 10.
 \end{frame}
 
-\begin{frame}{Ca xấu 2: cả ba cách chọn term đều thất bại}
+\begin{frame}{Ca xấu trên câu sạch: tài liệu khác lên hạng 1}
   \small
-  90 / 788 câu sạch: cả ba đều không đưa đáp án vào top 10; 14 câu không vào top 100.
-  \vspace{0.5em}
+  Với word BM25, \alert{316 / 788 câu} có đáp án ở hạng 2 – 10, tài liệu khác đứng hạng 1.
+  \vspace{0.7em}
+
+  \textbf{Khớp chữ, sai nghĩa:} Đi \alert{xe máy} chuyển hướng không nhường quyền đi trước cho người đi bộ bị phạt bao nhiêu?
+  \begin{itemize}
+    \item Hạng 1: Điều 7, xử phạt người điều khiển máy kéo, \alert{xe máy chuyên dùng}
+    \item Đáp án (hạng 2): Điều 6, xử phạt người điều khiển xe mô tô, xe gắn máy
+    \item \texttt{xe\_máy} có 9 lần ở Điều 7, chỉ 4 lần ở đáp án, nên BM25 chấm Điều 7 cao hơn
+  \end{itemize}
+  \vspace{0.7em}
+  \textbf{Hai điều luật gần giống hệt nhau:} Đình chỉ hoạt động KCB (khám chữa bệnh) do sai sót chuyên môn kỹ thuật trong \alert{quân đội} được quy định như thế nào?
+  \begin{itemize}
+    \item Hạng 1: Điều 6, Thông tư 35/2013/TT-BYT, áp dụng chung cho người hành nghề
+    \item Đáp án (hạng 2): Điều 28, Nghị định 50/2019/NĐ-CP, áp dụng trong quân đội
+    \item Nội dung hai điều gần như nhau, và Điều 28 \alert{không có chữ “quân đội”} nên máy không phân biệt được
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ca xấu: cả word, tiếng và char đều thất bại}
+  \small
+  \alert{90 / 788 câu sạch} không cách nào đưa đáp án vào top 10; 14 câu không vào cả top 100.
+  \vspace{0.8em}
 
   \textbf{Lệch từ vựng:} “Hồ sơ thành lập quán \alert{karaoke} bao gồm những gì?”
   \begin{itemize}
-    \item Đáp án là “Hồ sơ đề nghị cấp Giấy phép đủ điều kiện kinh doanh” (54/2019/NĐ-CP, Điều 10),
-      không chứa chữ “karaoke”
+    \item Đáp án: Nghị định 54/2019/NĐ-CP, Điều 10, không có chữ “karaoke” nào
   \end{itemize}
-  \textbf{Đáp án quá dài:} “Năm 2020, mức phạt cho hành vi quẹt \alert{chân chống} xuống đường được quy định như thế nào?”
+  \vspace{0.5em}
+  \textbf{Đáp án quá dài:} “Năm 2020, mức phạt cho hành vi quẹt \alert{chân chống} xuống đường\dots?”
   \begin{itemize}
-    \item Đáp án dài 12.417 ký tự, liệt kê hàng chục hành vi: phần khớp bị loãng
+    \item Đáp án có cụm “chân chống” nhưng dài 12.417 ký tự, liệt kê hàng chục hành vi nên phần khớp bị loãng
   \end{itemize}
-  \vfill
-  \chot{Đổi cách chọn term không sửa được hai lỗi này.}
 \end{frame}
-
