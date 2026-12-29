@@ -1,6 +1,6 @@
 \begin{frame}{Cranfield: word BM25 tốt hơn char BM25}
   \small
-  1.400 tài liệu tiếng Anh về khí động học, 225 câu hỏi, 7,2 đáp án / câu.
+  1.400 tài liệu tiếng Anh về khí động học, 225 câu hỏi, 7,2 đáp án / câu~[7].
   \vspace{0.6em}
 
   \begin{columns}[T]
@@ -20,7 +20,7 @@
     \begin{column}{0.5\textwidth}
       \textbf{Vì sao word tốt hơn?}
       \begin{itemize}
-        \item Word có Porter stemming, đưa các dạng của một từ về cùng gốc: \emph{bodies} $\rightarrow$ \emph{body}
+        \item Word có Porter stemming~[6], đưa các dạng của một từ về cùng gốc: \emph{bodies} $\rightarrow$ \emph{body}
         \item Bỏ stemming thì word chỉ còn ngang char
       \end{itemize}
     \end{column}
@@ -37,12 +37,14 @@
   Cả hai ngữ liệu đều cho thấy: câu hỏi gõ đúng thì \alert{word tốt nhất}.
 \end{frame}
 
+% không chèn trang mở đầu phần, để trang kết luận là trang 38
+\AtBeginSection{\setcounter{muc}{0}}
 \section{Kết luận}
 
 \begin{frame}{Trả lời câu hỏi nghiên cứu}
   \begin{description}[RQ1]
     \item[RQ1] \textbf{Lỗi nào nặng nhất?} Với word BM25: bỏ dấu, Telex, gõ sai, phát âm đều tụt 25 – 26\%. Viết tắt chỉ 7\%
-    \item[RQ2] \textbf{Cách chọn term nào bền nhất?} \alert{Char}, cao nhất ở 7 / 8 bộ nhiễu: một lỗi chỉ làm mất vài n-gram, còn word mất cả từ ghép. Riêng bỏ dấu, Telex: tiếng tụt ngang char ($\approx$ 10\%). Ngoại lệ: viết tắt
+    \item[RQ2] \textbf{Cách chọn term nào bền nhất?} \alert{Char}, cao nhất ở 7 / 8 bộ nhiễu: một lỗi chỉ làm mất vài n-gram, còn word mất cả từ ghép. Ngoại lệ: viết tắt
     \item[RQ3] \textbf{Lỗi tăng thì sao?} Char càng bỏ xa word. Ở 40\% lỗi, word BM25 mất 44\%, char BM25 mất 18\%
   \end{description}
   \vfill
@@ -55,24 +57,24 @@
 \end{frame}
 
 \setcounter{section}{0} % tài liệu tham khảo không đánh số mục
-\begin{frame}{Tài liệu tham khảo}
-  \scriptsize
-  \begin{itemize}
-    \item C. D. Manning, P. Raghavan, H. Schütze. \emph{Introduction to Information Retrieval}. Cambridge University Press, 2008.
-    \item S. E. Robertson, S. Walker. Some simple effective approximations to the 2-Poisson model for probabilistic weighted retrieval. \emph{SIGIR}, 1994.
-    \item S. Robertson, H. Zaragoza. The probabilistic relevance framework: BM25 and beyond. \emph{Foundations and Trends in IR}, 3(4):333–389, 2009.
-    \item K. Järvelin, J. Kekäläinen. Cumulated gain-based evaluation of IR techniques. \emph{ACM TOIS}, 20(4):422–446, 2002.
-    \item P. McNamee, J. Mayfield. Character n-gram tokenization for European language text retrieval. \emph{Information Retrieval}, 7:73–97, 2004.
-    \item PyVi: Python Vietnamese Toolkit, phiên bản 0.1.1. \url{https://pypi.org/project/pyvi/}
-    \item GreenNode. zalo-ai-legal-text-retrieval-vn. \url{https://huggingface.co/datasets/GreenNode/zalo-ai-legal-text-retrieval-vn}
-    \item C. Cleverdon. The Cranfield tests on index language devices. \emph{Aslib Proceedings}, 19(6):173–194, 1967.
-    \item M. F. Porter. An algorithm for suffix stripping. \emph{Program}, 14(3):130–137, 1980.
-  \end{itemize}
-\end{frame}
-
 \begin{frame}
   \centering
   {\serifvn\bfseries\fontsize{24}{30}\selectfont\color{uitblue}Cảm ơn thầy và các bạn\\đã lắng nghe!\par}
   \vspace{5mm}
   \small Nhóm rất mong nhận được câu hỏi và góp ý.
+\end{frame}
+
+\begin{frame}{Tài liệu tham khảo}
+  \scriptsize
+  \begin{enumerate}
+    \item[{[1]}] C. D. Manning, P. Raghavan, H. Schütze. \emph{Introduction to Information Retrieval}. Cambridge University Press, 2008.
+    \item[{[2]}] S. E. Robertson, S. Walker. Some simple effective approximations to the 2-Poisson model for probabilistic weighted retrieval. \emph{SIGIR}, 1994.
+    \item[{[3]}] S. Robertson, H. Zaragoza. The probabilistic relevance framework: BM25 and beyond. \emph{Foundations and Trends in IR}, 3(4):333–389, 2009.
+    \item[{[4]}] K. Järvelin, J. Kekäläinen. Cumulated gain-based evaluation of IR techniques. \emph{ACM TOIS}, 20(4):422–446, 2002.
+    \item[{[5]}] P. McNamee, J. Mayfield. Character n-gram tokenization for European language text retrieval. \emph{Information Retrieval}, 7:73–97, 2004.
+    \item[{[6]}] M. F. Porter. An algorithm for suffix stripping. \emph{Program}, 14(3):130–137, 1980.
+    \item[{[7]}] C. Cleverdon. The Cranfield tests on index language devices. \emph{Aslib Proceedings}, 19(6):173–194, 1967.
+    \item[{[8]}] PyVi: Python Vietnamese Toolkit, phiên bản 0.1.1. \url{https://pypi.org/project/pyvi/}
+    \item[{[9]}] GreenNode. zalo-ai-legal-text-retrieval-vn (Zalo AI Challenge 2021 – Legal Text Retrieval). \url{https://huggingface.co/datasets/GreenNode/zalo-ai-legal-text-retrieval-vn}
+  \end{enumerate}
 \end{frame}
