@@ -1,30 +1,9 @@
-% Biên dịch: cd slides && pdflatex main_bm25.tex (hoặc xelatex / lualatex)
+% Biên dịch: cd slides && xelatex main_bm25.tex (chạy 2 lần). Cần gói texlive-xetex.
 \documentclass[aspectratio=169,10pt]{beamer}
-\usetheme[progressbar=frametitle]{metropolis}
-\usepackage{iftex}
-\ifPDFTeX
-  \usepackage[T5]{fontenc}  % bảng mã tiếng Việt cho pdflatex
-  \usepackage{lmodern}
-\else
-  \usepackage{fontspec}
-  \setsansfont{Noto Sans}
-\fi
-\usepackage{booktabs}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-
-\definecolor{errred}{HTML}{C0392B}
-\newcommand{\err}[1]{\textcolor{errred}{\textbf{#1}}}  % phần bị lỗi trong câu nhiễu
-
-\title{Ảnh hưởng của cách chọn term đến độ bền của\\truy xuất thông tin tiếng Việt khi câu truy vấn có lỗi}
-\author{Nhóm \dots} % TODO: tên nhóm, thành viên
-\institute{CS419 -- Truy xuất thông tin} % TODO: giảng viên
-\date{12/2026}
+\input{uit/style}
 
 \begin{document}
-\maketitle
+\input{uit/mo_dau}
 \input{bm25/01_gioi_thieu}
 \input{bm25/02_chon_term}
 \input{bm25/03_bm25}

@@ -1,0 +1,97 @@
+% Giao diện: khung góc lục giác, logo, ô tiến độ theo mục, tiêu đề xanh đánh số.
+\usepackage{fontspec}
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\newfontfamily\serifvn{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\usefonttheme{professionalfonts}
+\useinnertheme[shadow=true]{rounded}
+\useinnertheme{circles}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, patterns, calc}
+
+\definecolor{uitblue}{HTML}{0A6EF5}
+\definecolor{uitcyan}{HTML}{19BFF5}
+\definecolor{uitnavy}{HTML}{0B1D5C}
+\definecolor{uitpale}{HTML}{E8F1FF}
+\definecolor{errred}{HTML}{C0392B}
+\newcommand{\err}[1]{\textcolor{errred}{\textbf{#1}}}  % phần bị lỗi trong câu nhiễu
+
+\setbeamercolor{structure}{fg=uitblue}
+\setbeamercolor{alerted text}{fg=uitblue}
+\setbeamercolor{block title}{bg=uitblue, fg=white}
+\setbeamercolor{block body}{bg=uitpale, fg=black}
+\setbeamerfont{alerted text}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[ball]
+\setbeamertemplate{enumerate items}[ball]
+\setbeamersize{text margin left=9mm, text margin right=8mm}
+
+% ô chốt ý ở cuối slide
+\newcommand{\chot}[1]{\par\smallskip\begin{center}\colorbox{uitpale}{\parbox{0.94\textwidth}{\centering\small #1}}\end{center}}
+
+% hoa văn lục giác trong một hình cho trước
+\newcommand{\hexfill}[1]{\begin{scope}
+  \clip #1; \fill[uitblue] #1;
+  \foreach \i in {0,...,62} \foreach \j in {0,...,7} {
+    \draw[uitcyan!55, line width=0.25pt]
+      ([shift={(current page.south west)}] \i*2.6mm, \j*4.5mm) ++(30:1.5mm)
+      \foreach \a in {90,150,210,270,330} { -- ++($(\a:1.5mm)-(\a-60:1.5mm)$) } -- cycle;
+  }
+\end{scope}}
+
+\newcounter{muc}
+\newcommand{\sothutu}{}
+
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \useasboundingbox (0,0);
+    \coordinate (TL) at (current page.north west);
+    \coordinate (BR) at (current page.south east);
+    % góc trên trái
+    \fill[uitblue] (TL) -- ++(11mm,0) -- ++(-11mm,-11mm) -- cycle;
+    \draw[uitcyan!60, line width=0.3pt] ($(TL)+(2mm,0)$) -- ++(-2mm,-2mm) ($(TL)+(5mm,0)$) -- ++(-5mm,-5mm) ($(TL)+(8mm,0)$) -- ++(-8mm,-8mm);
+    \draw[uitcyan, line width=0.8pt] ($(TL)+(2mm,-17mm)$) -- ++(0,6mm) -- ++(11mm,11mm);
+    % góc dưới phải
+    \draw[uitcyan, line width=0.8pt] ($(BR)+(-30mm,1.5mm)$) -- ++(17mm,0) -- ++(11mm,11mm) -- ++(0,6mm);
+    \fill[uitblue] ($(BR)+(-11mm,0)$) -- ++(11mm,11mm) -- ++(0,-11mm) -- cycle;
+    \ifnum\value{framenumber}>0
+      \node[circle, fill=white, inner sep=0.6pt, minimum size=4.6mm, font=\tiny\bfseries, text=uitnavy]
+        at ($(BR)+(-3.6mm,3.6mm)$) {\insertframenumber};
+    \fi
+  \end{tikzpicture}}
+
+% logo và ô tiến độ: ô được tô = các mục đã tới
+\newcommand{\khungnoidung}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west, inner sep=0pt] at ($(current page.north west)+(7mm,-2.5mm)$)
+      {\includegraphics[width=7.5mm]{uit/logo.png}};
+    \foreach \k in {1,...,6} {
+      \ifnum\k>\value{section}
+        \draw[uitcyan, line width=0.4pt] ($(current page.south west)+(1.2mm,34mm-\k*5.4mm)$) rectangle ++(4.6mm,4.6mm);
+      \else
+        \fill[uitblue] ($(current page.south west)+(1.2mm,34mm-\k*5.4mm)$) rectangle ++(4.6mm,4.6mm);
+      \fi
+    }
+  \end{tikzpicture}}
+
+\setbeamertemplate{frametitle}{%
+  \khungnoidung
+  \vskip2.5mm
+  {\centering\serifvn\bfseries\fontsize{15}{18}\selectfont\color{uitblue}%
+    \ifnum\value{section}>0 \stepcounter{muc}\thesection.\themuc.~\fi\insertframetitle\par}}
+
+\setbeamertemplate{footline}{%
+  \ifnum\value{framenumber}>1
+    \hfil{\fontsize{5}{6}\selectfont\color{gray}CS419 \(\cdot\) Cách chọn term và độ bền truy xuất \(\cdot\)
+      \insertframenumber\,/\,\inserttotalframenumber}\hfil\vskip1.5mm
+  \fi}
+
+\AtBeginSection{%
+  \setcounter{muc}{0}%
+  \begin{frame}
+    \khungnoidung
+    \centering\serifvn\bfseries\fontsize{24}{28}\selectfont\color{uitblue}\thesection. \insertsectionhead
+  \end{frame}}

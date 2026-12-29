@@ -2,13 +2,13 @@
 
 \begin{frame}{Dữ liệu: Zalo Legal~[6]}
   \begin{itemize}
-    \item Nguồn: Zalo AI Challenge 2021 -- Legal Text Retrieval, bản chuẩn hóa của GreenNode
+    \item Nguồn: Zalo AI Challenge 2021 – Legal Text Retrieval, bản chuẩn hóa của GreenNode
     \item Corpus: \alert{61.425 điều luật}, mỗi điều có tiêu đề và nội dung
     \item Đáp án do người gán, trung bình 1,006 đáp án mỗi câu
     \item Test \alert{788 câu} (đánh giá); validation 2.408 câu (chọn tham số); hai tập không trùng nhau
   \end{itemize}
   \vfill
-  \small \textbf{Ví dụ thật}: câu ``Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?''
+  \small \textbf{Ví dụ}: câu “Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?”
   có đáp án \texttt{02/2018/tt-tandtc+3} (Thông tư 02/2018/TT-TANDTC, Điều 3).
 \end{frame}
 
@@ -29,12 +29,12 @@
   \end{tabular}
   \vfill
   \begin{itemize}
-    \item Sinh tự động từ cùng 788 câu test, giữ nguyên id: so được từng cặp sạch -- lỗi
+    \item Sinh tự động từ cùng 788 câu test, giữ nguyên id: so được từng cặp sạch – lỗi
     \item Cố định hạt giống; giữ nguyên số và từ đứng sau số; lỗi mức nhẹ nằm trong mức nặng
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Ví dụ thật: một câu qua các bộ nhiễu}
+\begin{frame}{Ví dụ: một câu qua các bộ nhiễu}
   \footnotesize
   \begin{tabular}{@{}llccc@{}}
     \toprule
@@ -100,7 +100,7 @@
 \end{frame}
 
 \begin{frame}{Bước 3: xử lý câu truy vấn}
-  Câu ``Tòa gia đình\dots'', đáp án \texttt{02/2018/tt-tandtc+3}. Cộng dồn điểm theo từng term, lấy top 100.
+  Câu “Tòa gia đình\dots”, đáp án \texttt{02/2018/tt-tandtc+3}. Cộng dồn điểm theo từng term, lấy top 100.
   \vspace{0.5em}
 
   \small\centering
@@ -174,7 +174,7 @@
   \end{tabular}
   \vfill
   \raggedright
-  Nhìn chung, cách chọn term nào giữ được nhiều điểm của đáp án hơn thì bền hơn.
+  \chot{Nhìn chung, cách chọn term nào giữ được nhiều điểm của đáp án hơn thì \textbf{bền hơn}.}
 \end{frame}
 
 \begin{frame}{Lý do 1: một lỗi lan rộng đến đâu}
@@ -185,9 +185,9 @@
     \toprule
     Term & Mất (trừ viết tắt) & Cơ chế \\
     \midrule
-    Từ    & 28 -- 30\% & Sai một tiếng là mất cả từ ghép: \texttt{hình xự} làm mất \texttt{hình\_sự} \\
-    Tiếng & 19 -- 22\% & Lỗi tới đâu mất tới đó: \texttt{hình xự} vẫn còn \texttt{hình} \\
-    Char  & 15 -- 18\% & Tiếng bị sai vẫn có thể còn vài n-gram đúng \\
+    Từ    & 28 – 30\% & Sai một tiếng là mất cả từ ghép: \texttt{hình xự} làm mất \texttt{hình\_sự} \\
+    Tiếng & 19 – 22\% & Lỗi tới đâu mất tới đó: \texttt{hình xự} vẫn còn \texttt{hình} \\
+    Char  & 15 – 18\% & Tiếng bị sai vẫn có thể còn vài n-gram đúng \\
     \bottomrule
   \end{tabular}
   \vfill
@@ -205,12 +205,12 @@
     Telex    & \texttt{thẩm} $\rightarrow$ \texttt{thảm}    & 1 / 9 & Giống bỏ dấu \\
     Gõ sai   & \texttt{quyền} $\rightarrow$ \texttt{qquyền} & 9 / 12 & Phần lớn chữ còn nguyên: char bền nhất \\
     Phát âm  & \texttt{nào} $\rightarrow$ \texttt{lào}      & 1 / 6 & Đổi phụ âm đầu, phần vần còn lại có thể vẫn khớp \\
-    Viết tắt & \texttt{cơ quan} $\rightarrow$ \texttt{cq}   & -- & Mất cả cụm ở mọi cách chọn term \\
+    Viết tắt & \texttt{cơ quan} $\rightarrow$ \texttt{cq}   & – & Mất cả cụm ở mọi cách chọn term \\
     \bottomrule
   \end{tabular}
   \vfill
   \begin{itemize}
-    \item Một ví dụ không đại diện cả bộ: trên toàn bộ câu hỏi, char vẫn giữ 82 -- 84\% điểm với bỏ dấu và Telex
+    \item Một ví dụ không đại diện cả bộ: trên toàn bộ câu hỏi, char vẫn giữ 82 – 84\% điểm với bỏ dấu và Telex
     \item \textbf{Viết tắt là ngoại lệ}: term từ chỉ mất đúng một từ ghép, lại thường là từ phổ biến
       (mất 19\% số term nhưng chỉ 16\% tổng IDF)
   \end{itemize}
@@ -243,14 +243,14 @@
 
   Hạng đáp án: từ 1 $\rightarrow$ 2; tiếng 4 $\rightarrow$ \alert{13}; char 4 $\rightarrow$ \alert{13}.
   \begin{itemize}
-    \item Trên toàn bộ test, viết tắt làm mất 19,4\% term từ, ít hơn các bộ đơn khác (khoảng 28 -- 30\%)
+    \item Trên toàn bộ test, viết tắt làm mất 19,4\% term từ, ít hơn các bộ đơn khác (khoảng 28 – 30\%)
     \item Term từ bị mất thường là từ phổ biến, IDF thấp (trung bình 3,68 so với khoảng 4,45)
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Ca xấu 1: câu sạch, khớp đúng chữ nhưng sai nghĩa}
   \small
-  316 / 788 câu sạch (term từ): tài liệu khác lên hạng 1, đáp án ở hạng 2 -- 10.
+  316 / 788 câu sạch (term từ): tài liệu khác lên hạng 1, đáp án ở hạng 2 – 10.
   \vspace{0.5em}
 
   \textbf{Câu hỏi:} Đi xe máy chuyển hướng không nhường quyền đi trước cho người đi bộ bị phạt bao nhiêu?
@@ -259,7 +259,7 @@
     \item Đáp án (hạng 2): \textit{Điều 6. Xử phạt người điều khiển xe mô tô, xe gắn máy (kể cả xe máy điện)\dots}
   \end{itemize}
   \vfill
-  Điều 7 chứa \texttt{xe\_máy} 9 lần, đáp án chỉ 4 lần vì luật gọi là ``xe mô tô, xe gắn máy''.
+  \chot{Điều 7 chứa \texttt{xe\_máy} 9 lần, đáp án chỉ 4 lần vì luật gọi là “xe mô tô, xe gắn máy”.}
 \end{frame}
 
 \begin{frame}{Ca xấu 2: cả ba cách chọn term đều thất bại}
@@ -267,16 +267,16 @@
   90 / 788 câu sạch: cả ba đều không đưa đáp án vào top 10; 14 câu không vào top 100.
   \vspace{0.5em}
 
-  \textbf{Lệch từ vựng:} ``Hồ sơ thành lập quán \alert{karaoke} bao gồm những gì?''
+  \textbf{Lệch từ vựng:} “Hồ sơ thành lập quán \alert{karaoke} bao gồm những gì?”
   \begin{itemize}
-    \item Đáp án là ``Hồ sơ đề nghị cấp Giấy phép đủ điều kiện kinh doanh'' (54/2019/NĐ-CP, Điều 10),
-      không chứa chữ ``karaoke''
+    \item Đáp án là “Hồ sơ đề nghị cấp Giấy phép đủ điều kiện kinh doanh” (54/2019/NĐ-CP, Điều 10),
+      không chứa chữ “karaoke”
   \end{itemize}
-  \textbf{Đáp án quá dài:} ``Năm 2020, mức phạt cho hành vi quẹt \alert{chân chống} xuống đường được quy định như thế nào?''
+  \textbf{Đáp án quá dài:} “Năm 2020, mức phạt cho hành vi quẹt \alert{chân chống} xuống đường được quy định như thế nào?”
   \begin{itemize}
     \item Đáp án dài 12.417 ký tự, liệt kê hàng chục hành vi: phần khớp bị loãng
   \end{itemize}
   \vfill
-  Đổi cách chọn term không sửa được hai lỗi này.
+  \chot{Đổi cách chọn term không sửa được hai lỗi này.}
 \end{frame}
 

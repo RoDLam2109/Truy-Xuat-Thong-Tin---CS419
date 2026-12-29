@@ -1,18 +1,6 @@
 \section{Chọn term}
 
-\begin{frame}{Term là gì?}
-  \begin{itemize}
-    \item \textbf{Term}: đơn vị dùng để biểu diễn tài liệu và câu truy vấn, và là khóa của chỉ mục~[1]
-    \item Tài liệu chỉ được tìm thấy khi có ít nhất một term chung với câu truy vấn
-    \item Tài liệu và câu truy vấn phải được chuẩn hóa và tách term \alert{y hệt} nhau
-    \item Tiếng Việt: khoảng trắng ngăn \emph{tiếng} (âm tiết), không ngăn \emph{từ}
-      (\texttt{xe ô tô} có 3 tiếng nhưng 2 từ)
-  \end{itemize}
-  \vfill
-  Đề tài so sánh ba cách tách term phổ biến: \textbf{từ}, \textbf{tiếng}, \textbf{chuỗi ký tự}.
-\end{frame}
-
-\begin{frame}{Cách 1 -- Term là từ}
+\begin{frame}{Cách 1 – Term là từ}
   \begin{itemize}
     \item Từ là đơn vị nghĩa nhỏ nhất dùng độc lập; tiếng Việt có nhiều từ ghép (\texttt{hình sự}, \texttt{đóng gói})
     \item Phải \alert{tách từ} (word segmentation): quyết định ranh giới nào giữa các tiếng là ranh giới từ.
@@ -21,11 +9,11 @@
     \item Ưu: giữ nghĩa từ ghép. Nhược: phụ thuộc công cụ; sai một tiếng làm mất cả từ
   \end{itemize}
   \vfill
-  \textbf{Ví dụ thật}: Lô hàng đóng gói sẵn là gì? $\rightarrow$
+  \textbf{Ví dụ}: Lô hàng đóng gói sẵn là gì? $\rightarrow$
   [\texttt{lô}, \texttt{hàng}, \texttt{đóng\_gói}, \texttt{sẵn}, \texttt{gì}]
 \end{frame}
 
-\begin{frame}{Cách 2 -- Term là tiếng}
+\begin{frame}{Cách 2 – Term là tiếng}
   \begin{itemize}
     \item Tiếng là đơn vị phát âm, trong chữ viết được ngăn bằng khoảng trắng
     \item Tách theo khoảng trắng và dấu câu, bỏ cùng 5 stopword; không cần công cụ hay dữ liệu huấn luyện
@@ -33,11 +21,11 @@
     \item Nhược: mất nghĩa từ ghép (\texttt{tô} trong \texttt{ô tô} trùng với cái \texttt{tô})
   \end{itemize}
   \vfill
-  \textbf{Ví dụ thật}: Lô hàng đóng gói sẵn là gì? $\rightarrow$
+  \textbf{Ví dụ}: Lô hàng đóng gói sẵn là gì? $\rightarrow$
   [\texttt{lô}, \texttt{hàng}, \texttt{đóng}, \texttt{gói}, \texttt{sẵn}, \texttt{gì}]
 \end{frame}
 
-\begin{frame}{Cách 3 -- Term là chuỗi ký tự (char n-gram)}
+\begin{frame}{Cách 3 – Term là chuỗi ký tự (char n-gram)}
   \begin{itemize}
     \item \textbf{n-gram ký tự}: mọi chuỗi con $n$ ký tự liên tiếp; đề tài lấy $n = 3, 4, 5$~[4]
     \item Mỗi tiếng được đệm khoảng trắng hai đầu để đánh dấu đầu và cuối tiếng
@@ -45,8 +33,8 @@
     \item Nhược: số term rất lớn, chỉ mục nặng; n-gram không mang nghĩa rõ ràng
   \end{itemize}
   \vfill
-  \textbf{Ví dụ thật}: \texttt{lô} $\rightarrow$ \texttt{\textvisiblespace lô}, \texttt{lô\textvisiblespace},
-  \texttt{\textvisiblespace lô\textvisiblespace}. Cả câu ``Lô hàng đóng gói sẵn là gì?'' cho 42 n-gram.
+  \textbf{Ví dụ}: \texttt{lô} $\rightarrow$ \texttt{\textvisiblespace lô}, \texttt{lô\textvisiblespace},
+  \texttt{\textvisiblespace lô\textvisiblespace}. Cả câu “Lô hàng đóng gói sẵn là gì?” cho 42 n-gram.
 \end{frame}
 
 \begin{frame}{Chọn term vào từ vựng: lọc theo DF}

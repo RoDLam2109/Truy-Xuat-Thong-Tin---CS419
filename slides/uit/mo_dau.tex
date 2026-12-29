@@ -1,0 +1,41 @@
+{\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \useasboundingbox (0,0);
+    \coordinate (TL) at (current page.north west);
+    \coordinate (TR) at (current page.north east);
+    \coordinate (BL) at (current page.south west);
+    \coordinate (BR) at (current page.south east);
+    \hexfill{(TL) -- ($(TL)+(58mm,0)$) -- ($(TL)+(54mm,-2.5mm)$) -- ($(TL)+(0,-2.5mm)$) -- cycle}
+    \hexfill{($(TR)+(-48mm,0)$) -- (TR) -- ($(TR)+(0,-13mm)$) -- ($(TR)+(-4mm,-10mm)$) -- ($(TR)+(-36mm,-7mm)$) -- cycle}
+    \hexfill{(BL) -- ($(BL)+(86mm,0)$) -- ($(BL)+(80mm,6mm)$) -- ($(BL)+(0,6mm)$) -- cycle}
+    \hexfill{($(BR)+(-50mm,0)$) -- (BR) -- ($(BR)+(0,12mm)$) -- ($(BR)+(-6mm,6mm)$) -- ($(BR)+(-44mm,6mm)$) -- cycle}
+    \draw[uitcyan, line width=0.8pt] ($(TL)+(3mm,-32mm)$) -- ++(0,26mm) -- ++(3mm,3mm);
+    \node[anchor=north west, inner sep=0pt] at ($(TL)+(9mm,-6mm)$) {\includegraphics[width=10mm]{uit/logo.png}};
+    \node[anchor=north west, inner sep=0pt, align=left, font=\scriptsize, text=uitnavy] at ($(TL)+(22mm,-7mm)$)
+      {ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH\\\textbf{TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN}};
+  \end{tikzpicture}}
+\begin{frame}
+  \centering
+  \vspace{6mm}
+  {\bfseries\fontsize{17}{21}\selectfont Ảnh hưởng của cách chọn term đến độ bền\\
+    của truy xuất thông tin tiếng Việt\\khi câu truy vấn có lỗi\par}
+  \vspace{3mm}
+  {\serifvn\bfseries\itshape\footnotesize\color{uitnavy}
+    The Effect of Term Selection on the Robustness of Vietnamese Information Retrieval under Noisy Queries\par}
+  \vspace{3mm}
+  \vspace{4mm}
+  \colorbox{uitblue}{\parbox[c][6mm][c]{78mm}{\centering\serifvn\bfseries\small\color{white}
+    TRUY XUẤT THÔNG TIN \(\cdot\) CS419}}
+\end{frame}}
+
+\begin{frame}{Nội dung}
+  \large
+  \begin{enumerate}
+    \item Giới thiệu đồ án
+    \item Chọn term
+    \item Mô hình và công thức xếp hạng
+    \item Lập chỉ mục và xử lý câu truy vấn
+    \item Đánh giá
+    \item Kết luận
+  \end{enumerate}
+\end{frame}
