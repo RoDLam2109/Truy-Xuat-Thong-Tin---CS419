@@ -1,6 +1,6 @@
 \section{Lập chỉ mục và xử lý câu truy vấn}
 
-\begin{frame}{Chỉ mục đảo ngược}
+\begin{frame}{Chỉ mục đảo ngược~[1]}
   \begin{itemize}
     \item \textbf{Từ điển}: mọi term trong từ vựng, kèm DF
     \item \textbf{Danh sách thẻ} (postings): với mỗi term, các cặp (tài liệu, TF) chứa term đó
@@ -21,7 +21,7 @@
   \begin{enumerate}
     \item Chuẩn hóa và tách term câu truy vấn như tài liệu
     \item Bỏ term không có trong từ vựng
-    \item Với mỗi term, duyệt danh sách thẻ, cộng trọng số vào điểm của tài liệu (term-at-a-time)
+    \item Với mỗi term, duyệt danh sách thẻ, cộng trọng số vào điểm của tài liệu (term-at-a-time)~[1]
     \item Sắp xếp và trả về 100 tài liệu điểm cao nhất
   \end{enumerate}
   \vfill

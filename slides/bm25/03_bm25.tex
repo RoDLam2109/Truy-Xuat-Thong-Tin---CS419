@@ -4,12 +4,12 @@
   Đề tài cố định một mô hình là BM25, để khi so sánh chỉ có cách chọn term thay đổi.
   \vspace{0.5em}
   \begin{itemize}
-    \item \textbf{Nguyên lý xếp hạng theo xác suất}: xếp tài liệu theo xác suất nó liên quan đến câu truy vấn
+    \item \textbf{Nguyên lý xếp hạng theo xác suất}: xếp tài liệu theo xác suất nó liên quan đến câu truy vấn~[1, 3]
     \item \textbf{BIM} (Binary Independence Model): term chỉ có / không, độc lập với nhau;
-      dẫn đến trọng số kiểu IDF
+      dẫn đến trọng số kiểu IDF~[3]
     \item \textbf{2-Poisson}: số lần xuất hiện của term theo hai phân phối (tài liệu nói về term hay không),
-      nên đóng góp của TF phải \alert{bão hòa}
-    \item \textbf{BM25}: xấp xỉ đơn giản của 2-Poisson, thêm \alert{chuẩn hóa độ dài tài liệu}
+      nên đóng góp của TF phải \alert{bão hòa}~[2, 3]
+    \item \textbf{BM25}: xấp xỉ đơn giản của 2-Poisson, thêm \alert{chuẩn hóa độ dài tài liệu}~[2, 3]
   \end{itemize}
 \end{frame}
 
@@ -23,6 +23,8 @@
     \item $k_1$: TF bão hòa nhanh hay chậm
     \item $b$: mức phạt tài liệu dài (0: không phạt, 1: chia hết theo độ dài)
   \end{itemize}
+  \vfill
+  \small Công thức BM25~[3], dùng biến thể IDF của Lucene~[10].
 \end{frame}
 
 \begin{frame}{Ví dụ: tính điểm BM25}
