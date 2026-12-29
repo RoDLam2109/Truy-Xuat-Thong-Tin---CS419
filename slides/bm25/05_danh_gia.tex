@@ -1,7 +1,130 @@
-% Phần đánh giá: bản chỉ dùng BM25. Dữ liệu và bộ nhiễu ở phần 1, ba bước xử lý ở phần 4.
 \definecolor{ocam}{HTML}{EB811B}  % màu ô đáp án ở trang 27
 \providecommand{\hi}[1]{\textcolor{errred}{\textbf{#1}}}  % mức tụt từ 25% trở lên
 \section{Đánh giá}
+
+\begin{frame}{Dữ liệu: Zalo Legal}
+  \begin{itemize}
+    \item Nguồn: Zalo AI Challenge 2021 – Legal Text Retrieval, bản chuẩn hóa của GreenNode
+    \item Corpus: \alert{61.425 điều luật}, mỗi điều có tiêu đề và nội dung
+    \item Đáp án do người gán, trung bình 1,006 đáp án mỗi câu
+    \item Test \alert{788 câu} (đánh giá); validation 2.408 câu (chọn tham số); hai tập không trùng nhau
+  \end{itemize}
+  \vfill
+  \small \textbf{Ví dụ}: câu “Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào?”
+  có đáp án \texttt{02/2018/tt-tandtc+3} (Thông tư 02/2018/TT-TANDTC, Điều 3).
+\end{frame}
+
+\begin{frame}{Các loại nhiễu dùng để kiểm thử}
+  \footnotesize
+  \begin{tabular}{@{}p{0.17\textwidth}p{0.59\textwidth}r@{}}
+    \toprule
+    Bộ & Cách tạo lỗi & Từ sai \\
+    \midrule
+    Bỏ dấu  & Bỏ toàn bộ dấu của một từ (\texttt{đường} $\rightarrow$ \texttt{duong}) & 20,0\% \\
+    Telex   & Thiếu, thừa phím dấu hoặc hiện nguyên phím, kiểu Telex hoặc VNI (\texttt{tòa} $\rightarrow$ \texttt{toaf}) & 20,0\% \\
+    Gõ sai  & Nhầm phím cạnh, thiếu, đảo, lặp chữ, dính từ & 20,0\% \\
+    Phát âm & Sai chính tả theo giọng Bắc hoặc Nam (\texttt{nào} $\rightarrow$ \texttt{lào}) & 19,8\% \\
+    Viết tắt & Viết tắt theo cụm (\texttt{quy định} $\rightarrow$ \texttt{qđ}) & 20,4\% \\
+    \midrule
+    Hỗn hợp nhẹ, vừa, nặng & Trộn Telex, gõ sai, phát âm, viết tắt & 10,7 / 20,7 / 40,4\% \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{itemize}
+    \item Sinh tự động từ cùng 788 câu test, giữ nguyên id: so được từng cặp sạch – lỗi
+    \item Cố định hạt giống; giữ nguyên số và từ đứng sau số; lỗi mức nhẹ nằm trong mức nặng
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ví dụ: một câu qua các bộ nhiễu}
+  \footnotesize
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Bộ & Câu truy vấn & \multicolumn{3}{c}{Hạng đáp án} \\
+       &              & từ & tiếng & char \\
+    \midrule
+    Sạch          & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự nào? & 1 & 1 & 1 \\
+    Bỏ dấu        & Tòa gia đình có thẩm quyền \err{xet} xử các \err{vu} án hình \err{su} nào? & 5 & 1 & 2 \\
+    Telex         & \err{Toaf} gia đình có \err{thảm} quyền xét xử các vụ án hình \err{sưj} nào? & 3 & 1 & 2 \\
+    Gõ sai        & Tòa gia đình có thẩm \err{qquyền} \err{xétxử} \err{ác} vụ án hình sự nào? & 2 & 1 & 1 \\
+    Phát âm       & Tòa gia đình có \err{thẫm} quyền xét xử \err{cát} vụ \err{áng} hình sự nào? & 1 & 1 & 1 \\
+    Viết tắt      & (câu này không có cụm viết tắt được) & 1 & 1 & 1 \\
+    Hỗn hợp nhẹ   & Tòa gia đình có thẩm quyền xét xử các vụ án hình sự \err{lào}? & 1 & 1 & 1 \\
+    Hỗn hợp vừa   & Tòa gia đình có thẩm quyền xét xử \err{ácc} vụ án hình \err{xự} \err{lào}? & 1 & 1 & 1 \\
+    Hỗn hợp nặng  & \err{Yòa} gia \err{đìnhcó} thẩm quyền xét \err{xư3} \err{ácc} vụ án hình \err{xự} \err{lào}? & \alert{67} & 1 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Bước 1: chuẩn hóa và tách term}
+  Chuẩn hóa: Unicode NFC $\rightarrow$ chữ thường $\rightarrow$ gộp khoảng trắng. Giữ dấu, số, dấu câu.
+  Sau đó tách term theo ba cách.
+  \vspace{0.5em}
+
+  \footnotesize
+  \textbf{Sạch}
+  \begin{itemize}
+    \item Từ (9): \texttt{tòa, gia\_đình, có, thẩm\_quyền, xét\_xử, vụ, án, hình\_sự, nào}
+    \item Tiếng (13): \texttt{tòa, gia, đình, có, thẩm, quyền, xét, xử, vụ, án, hình, sự, nào}
+    \item Char (87 n-gram, 77 trong từ vựng): \texttt{\textvisiblespace tò, tòa, òa\textvisiblespace, \textvisiblespace tòa}, \dots
+  \end{itemize}
+  \textbf{Hỗn hợp nặng} (đỏ: không có trong từ vựng)
+  \begin{itemize}
+    \item Từ (7/12 còn dùng được): \texttt{\err{yòa}, gia, \err{đìnhcó}, thẩm\_quyền, xét, \err{xư3}, \err{ácc}, vụ, án, hình, \err{xự}, lào}
+    \item Tiếng (8/13 còn dùng được): \texttt{\err{yòa}, gia, \err{đìnhcó}, thẩm, quyền, xét, \err{xư3}, \err{ácc}, vụ, án, hình, \err{xự}, lào}
+    \item Char (60/93 còn dùng được): \texttt{\textvisiblespace yò, yòa, òa\textvisiblespace, \textvisiblespace yòa}, \dots
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Bước 2: lập chỉ mục và đưa vào BM25}
+  Mỗi cách chọn term có một chỉ mục riêng. $k_1, b$ chọn riêng trên 2.408 câu validation sạch (nDCG@10).
+  \vspace{0.5em}
+
+  \footnotesize\centering
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    & Từ & Tiếng & Char \\
+    \midrule
+    Kích thước (tài liệu $\times$ term) & 61.425 $\times$ 16.498 & 61.425 $\times$ 6.975 & 61.425 $\times$ 111.181 \\
+    Số thẻ & 4,75 triệu & 6,17 triệu & 44,7 triệu \\
+    Ma trận TF & 38 MB & 50 MB & 358 MB \\
+    $(k_1, b)$ & (0,9; 0,75) & (1,5; 0,9) & (0,9; 0,9) \\
+    \midrule
+    Term ví dụ & \texttt{hình\_sự} & \texttt{hình} & \texttt{hình} \\
+    DF & 1.930 & 14.185 & 14.185 \\
+    Hai thẻ đầu & \shortstack[r]{(\texttt{01/2010/tt-byt+5}, 1)\\(\texttt{01/2011/qh13+37}, 1)}
+      & \shortstack[r]{(\texttt{01/2009/tt-bnn+6}, 1)\\(\texttt{01/2009/tt-bnn+7}, 3)}
+      & \shortstack[r]{(\texttt{01/2009/tt-bnn+6}, 1)\\(\texttt{01/2009/tt-bnn+7}, 3)} \\
+    TF trong đáp án & 4 & 4 & 4 \\
+    Trọng số BM25 trong đáp án & 5,88 & 3,20 & 2,57 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Bước 3: xử lý câu truy vấn}
+  Câu “Tòa gia đình\dots”, đáp án \texttt{02/2018/tt-tandtc+3}. Cộng dồn điểm theo từng term, lấy top 100.
+  \vspace{0.5em}
+
+  \small\centering
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Term & Câu & Term dùng được & Tài liệu có điểm & Điểm đáp án & Hạng \\
+    \midrule
+    Từ    & sạch & 9  & 46.954 & 42,10  & 1 \\
+          & lỗi  & 7  & 19.818 & 13,02  & \alert{67} \\
+    Tiếng & sạch & 13 & 56.379 & 38,46  & 1 \\
+          & lỗi  & 8  & 47.988 & 19,32  & 1 \\
+    Char  & sạch & 75 khác nhau & 61.233 & 167,62 & 1 \\
+          & lỗi  & 59 khác nhau & 60.901 & 117,72 & 1 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \raggedright
+  \begin{itemize}
+    \item Term là từ: đáp án mất hơn hai phần ba điểm, \texttt{01/2019/tt-vkstc+11} (21,43) lên hạng 1
+    \item Điểm chỉ so được trong cùng một cách chọn term
+  \end{itemize}
+\end{frame}
 
 \begin{frame}{Độ đo}
   \small
