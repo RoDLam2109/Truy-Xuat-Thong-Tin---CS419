@@ -4,7 +4,7 @@
   \begin{itemize}
     \item Từ là đơn vị nghĩa nhỏ nhất dùng độc lập; tiếng Việt có nhiều từ ghép (\texttt{hình sự}, \texttt{đóng gói})
     \item Phải \alert{tách từ} (word segmentation): quyết định ranh giới nào giữa các tiếng là ranh giới từ.
-      Bộ tách từ học từ dữ liệu đã gán nhãn; đề tài dùng PyVi~[5]
+      Bộ tách từ học từ dữ liệu đã gán nhãn; đề tài dùng PyVi
     \item Bỏ 5 stopword: \texttt{và}, \texttt{là}, \texttt{của}, \texttt{các}, \texttt{những}; bỏ token chỉ có dấu câu
     \item Ưu: giữ nghĩa từ ghép. Nhược: phụ thuộc công cụ; sai một tiếng làm mất cả từ
   \end{itemize}
@@ -27,7 +27,7 @@
 
 \begin{frame}{Cách 3 – Term là chuỗi ký tự (char n-gram)}
   \begin{itemize}
-    \item \textbf{n-gram ký tự}: mọi chuỗi con $n$ ký tự liên tiếp; đề tài lấy $n = 3, 4, 5$~[4]
+    \item \textbf{n-gram ký tự}: mọi chuỗi con $n$ ký tự liên tiếp; đề tài lấy $n = 3, 4, 5$
     \item Mỗi tiếng được đệm khoảng trắng hai đầu để đánh dấu đầu và cuối tiếng
     \item Ưu: không cần tách từ; một lỗi chỉ làm hỏng một phần n-gram
     \item Nhược: số term rất lớn, chỉ mục nặng; n-gram không mang nghĩa rõ ràng
